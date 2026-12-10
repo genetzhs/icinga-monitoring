@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -183,7 +184,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             anyCredentialsMissing = missingCreds && !repo.demoMode,
             isDemo = repo.demoMode
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MonitorUiState())
+    }
+        // getCredentials() decrypts via the Keystore: keep it (and the filtering) off the main thread
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MonitorUiState())
 
     init {
         viewModelScope.launch {
@@ -198,15 +202,19 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(1000L)
+                // Count down from the last poll of ANY source (service, worker, UI), and only poll
+                // when it is really due, so the UI never doubles the foreground service's polling.
                 val totalSec = store.settings.value.pollIntervalMinutes.coerceIn(1, 15) * 60
-                val next = _countdownSeconds.value - 1
-                if (next <= 0) {
+                val snap = repo.snapshot.value
+                val nowSec = System.currentTimeMillis() / 1000L
+                val remaining = if (snap.lastPollEpochSec > 0) {
+                    (snap.lastPollEpochSec + totalSec - nowSec).toInt()
+                } else 0
+                if (remaining <= 0 && !snap.isPolling) {
                     _countdownSeconds.value = totalSec
-                    if (!uiState.value.isPolling) {
-                        repo.pollAll(notifyOnNew = false)
-                    }
+                    repo.pollAll()
                 } else {
-                    _countdownSeconds.value = next
+                    _countdownSeconds.value = remaining.coerceIn(0, totalSec)
                 }
             }
         }
@@ -216,7 +224,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         val totalSec = store.settings.value.pollIntervalMinutes.coerceIn(1, 15) * 60
         _countdownSeconds.value = totalSec
         viewModelScope.launch {
-            repo.pollAll(notifyOnNew = false)
+            repo.pollAll()
         }
     }
 

@@ -19,7 +19,7 @@ class MonitorWorker(
     override suspend fun doWork(): Result {
         val app = applicationContext as NagstamonApp
         return runCatching {
-            app.repository.pollAll(notifyOnNew = true)
+            app.repository.pollAll()
             Result.success()
         }.getOrElse {
             Result.retry()

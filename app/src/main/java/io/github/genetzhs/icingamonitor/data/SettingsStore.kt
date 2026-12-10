@@ -138,6 +138,18 @@ class SettingsStore(context: Context) {
         prefs.edit().putStringSet(KEY_ALERTED_KEYS, keys.toSet()).apply()
     }
 
+    fun loadAlertState(): io.github.genetzhs.icingamonitor.domain.AlertState {
+        val raw = prefs.getString(KEY_ALERT_STATE, null)
+            ?: return io.github.genetzhs.icingamonitor.domain.AlertState()
+        return runCatching {
+            json.decodeFromString<io.github.genetzhs.icingamonitor.domain.AlertState>(raw)
+        }.getOrDefault(io.github.genetzhs.icingamonitor.domain.AlertState())
+    }
+
+    fun saveAlertState(state: io.github.genetzhs.icingamonitor.domain.AlertState) {
+        prefs.edit().putString(KEY_ALERT_STATE, json.encodeToString(state)).apply()
+    }
+
     fun hasBaselineSaved(): Boolean = prefs.getBoolean(KEY_HAS_BASELINE, false)
 
     fun markBaselineSaved() {
@@ -203,6 +215,7 @@ class SettingsStore(context: Context) {
         private const val KEY_HAS_BASELINE = "has_baseline_bool"
         private const val KEY_MUTED_KEYS = "muted_keys_json"
         private const val KEY_EVENTS = "events_json"
+        private const val KEY_ALERT_STATE = "alert_state_json"
 
         /** Placeholders only — real masters are configured in the app (Settings → master) or restored from a backup. */
         fun defaultMasters(): List<MasterConfig> = listOf(

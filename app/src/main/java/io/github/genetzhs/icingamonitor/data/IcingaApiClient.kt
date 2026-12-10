@@ -56,13 +56,6 @@ class IcingaApiClient {
         val client = buildPinnedClient(master.host, master.sha256Fingerprint)
         val authHeader = Credentials.basic(creds.username, creds.password)
 
-        val downtimesJson = executeGet(
-            client, authHeader, master,
-            pathSegments = listOf("v1", "objects", "downtimes"),
-            filter = null
-        )
-        val activeDowntimeKeys = parseDowntimeKeys(downtimesJson)
-
         val hostsJson = executeGet(
             client, authHeader, master,
             pathSegments = listOf("v1", "objects", "hosts"),
@@ -75,8 +68,8 @@ class IcingaApiClient {
         )
 
         val problems = mutableListOf<IcingaProblem>()
-        problems += parseHosts(hostsJson, master, activeDowntimeKeys)
-        problems += parseServices(servicesJson, master, activeDowntimeKeys, exclusionRegex)
+        problems += parseHosts(hostsJson, master)
+        problems += parseServices(servicesJson, master, exclusionRegex)
 
         val latency = System.currentTimeMillis() - startMs
         FetchResult(problems = problems, latencyMs = latency)
@@ -200,8 +193,10 @@ class IcingaApiClient {
         return if (problem.isHostProblem) {
             "host.name==\"$escHost\""
         } else {
-            val escSvc = problem.serviceName.replace("\"", "\\\"")
-            "host.name==\"$escHost\" && service.display_name==\"$escSvc\""
+            // service.name is the unique object name; display_name may be shared or renamed
+            val svc = problem.serviceObjectName.ifEmpty { problem.serviceName }
+            val escSvc = svc.replace("\"", "\\\"")
+            "host.name==\"$escHost\" && service.name==\"$escSvc\""
         }
     }
 
@@ -297,22 +292,9 @@ class IcingaApiClient {
         }
     }
 
-    private fun parseDowntimeKeys(root: JsonObject): Set<String> {
-        val results = (root["results"] as? JsonArray) ?: return emptySet()
-        val keys = mutableSetOf<String>()
-        for (el in results) {
-            val attrs = ((el as? JsonObject)?.get("attrs") as? JsonObject) ?: continue
-            val host = attrs.str("host_name") ?: continue
-            val svc = attrs.str("service_name").orEmpty()
-            keys += "$host!$svc"
-        }
-        return keys
-    }
-
     private fun parseHosts(
         root: JsonObject,
-        master: MasterConfig,
-        downtimes: Set<String>
+        master: MasterConfig
     ): List<IcingaProblem> {
         val results = (root["results"] as? JsonArray) ?: return emptyList()
         val list = mutableListOf<IcingaProblem>()
@@ -324,7 +306,8 @@ class IcingaApiClient {
 
             val ack = (attrs.int("acknowledgement") ?: 0) != 0
             val dtDepth = attrs.int("downtime_depth") ?: 0
-            val inDowntime = dtDepth > 0 || downtimes.contains("$hostName!")
+            // downtime_depth only counts downtimes that are in effect now (not future scheduled ones)
+            val inDowntime = dtDepth > 0
 
             val stateType = attrs.int("state_type") ?: 1
             val attempt = attrs.int("check_attempt") ?: 1
@@ -360,7 +343,6 @@ class IcingaApiClient {
     private fun parseServices(
         root: JsonObject,
         master: MasterConfig,
-        downtimes: Set<String>,
         exclusionRegex: Regex?
     ): List<IcingaProblem> {
         val results = (root["results"] as? JsonArray) ?: return emptyList()
@@ -385,9 +367,7 @@ class IcingaApiClient {
 
             val ack = (attrs.int("acknowledgement") ?: 0) != 0
             val dtDepth = attrs.int("downtime_depth") ?: 0
-            val inDowntime = dtDepth > 0 ||
-                downtimes.contains(fullName) ||
-                downtimes.contains("$hostName!")
+            val inDowntime = dtDepth > 0
 
             val stateType = attrs.int("state_type") ?: 1
             val attempt = attrs.int("check_attempt") ?: 1
@@ -404,6 +384,7 @@ class IcingaApiClient {
                 masterWebUrl = master.webUrl,
                 hostName = hostName,
                 serviceName = displayName,
+                serviceObjectName = attrs.str("name") ?: fullName.substringAfter("!", fullName),
                 isHostProblem = false,
                 severity = severity,
                 isHard = stateType == 1,

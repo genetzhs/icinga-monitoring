@@ -11,6 +11,9 @@ import io.github.genetzhs.icingamonitor.domain.PollSnapshot
 import io.github.genetzhs.icingamonitor.domain.Severity
 import io.github.genetzhs.icingamonitor.service.AlertNotifier
 import io.github.genetzhs.icingamonitor.widget.NagstamonWidgetProvider
+import io.github.genetzhs.icingamonitor.domain.AlertState
+import io.github.genetzhs.icingamonitor.domain.KnownProblem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 class MonitorRepository(
@@ -43,22 +47,42 @@ class MonitorRepository(
         demoMode = true
         settingsStore.clearEvents()
         settingsStore.appendEvents(DemoData.events(settingsStore.masters.value))
-        pollAll(notifyOnNew = false)
+        pollAll()
     }
 
     // Anti-flap tracking across polls (persisted so restarts never re-fire seen alerts)
+    // In WorkManager mode the process usually dies between polls, so all counters live in AlertState.
     private var hasBaseline = settingsStore.hasBaselineSaved()
-    private val pendingNewCounts = mutableMapOf<String, Int>()
-    private val pendingClearCounts = mutableMapOf<String, Int>()
     private val alertedKeys = settingsStore.loadAlertedKeys().toMutableSet()
-    private val escalatedKeys = mutableSetOf<String>()
-    private val lastKnownProblems = mutableMapOf<String, IcingaProblem>()
+    private val savedState = settingsStore.loadAlertState()
+    private val pendingNewCounts = savedState.pendingNewCounts.toMutableMap()
+    private val pendingClearCounts = savedState.pendingClearCounts.toMutableMap()
+    private val escalatedKeys = savedState.escalatedKeys.toMutableSet()
+    private val knownProblems = savedState.knownProblems.toMutableMap()
 
     // Master unreachable tracking
-    private val masterFailCounts = mutableMapOf<String, Int>()
-    private val alertedDownMasters = mutableSetOf<String>()
+    private val masterFailCounts = savedState.masterFailCounts.toMutableMap()
+    private val alertedDownMasters = savedState.alertedDownMasters.toMutableSet()
 
-    suspend fun pollAll(notifyOnNew: Boolean = true): PollSnapshot = pollMutex.withLock {
+    private fun persistAlertState() {
+        settingsStore.saveAlertState(
+            AlertState(
+                pendingNewCounts = pendingNewCounts.toMap(),
+                pendingClearCounts = pendingClearCounts.toMap(),
+                masterFailCounts = masterFailCounts.toMap(),
+                alertedDownMasters = alertedDownMasters.toSet(),
+                escalatedKeys = escalatedKeys.toSet(),
+                knownProblems = knownProblems.toMap()
+            )
+        )
+    }
+
+    /**
+     * Single entry point for every poll (UI, foreground service, worker, after actions).
+     * Notifications are always evaluated here, so a problem first seen by a UI refresh is
+     * still alerted (previously UI polls silently marked problems as already notified).
+     */
+    suspend fun pollAll(): PollSnapshot = withContext(Dispatchers.IO) { pollMutex.withLock {
         if (demoMode) {
             val demo = DemoData.snapshot(settingsStore.masters.value)
             _snapshot.value = demo
@@ -119,7 +143,13 @@ class MonitorRepository(
                 .thenBy { it.lastStateChangeEpochSec }
         )
 
-        sortedProblems.forEach { lastKnownProblems[it.key] = it }
+        sortedProblems.forEach {
+            knownProblems[it.key] = KnownProblem(
+                title = "${it.hostName} ! ${it.serviceName}",
+                masterHost = it.masterHost,
+                lastStateChangeEpochSec = it.lastStateChangeEpochSec
+            )
+        }
 
         val nowSec = System.currentTimeMillis() / 1000L
         val snap = PollSnapshot(
@@ -130,31 +160,24 @@ class MonitorRepository(
         )
         _snapshot.value = snap
 
-        evaluateMasterHealth(statuses, alertSettings, nowSec, notifyOnNew)
+        evaluateMasterHealth(statuses, alertSettings, nowSec)
+        evaluateNotifications(sortedProblems, statuses, masterMap, alertSettings, nowSec)
 
-        if (notifyOnNew) {
-            evaluateNotifications(sortedProblems, statuses, masterMap, alertSettings, nowSec)
-        } else {
-            val eligibleKeys = filterEligible(sortedProblems, masterMap, alertSettings).map { it.key }.toSet()
-            if (alertedKeys.addAll(eligibleKeys)) {
-                settingsStore.saveAlertedKeys(alertedKeys)
-            }
-            if (!hasBaseline) {
-                hasBaseline = true
-                settingsStore.markBaselineSaved()
-            }
-        }
+        // Forget problems that are neither current nor awaiting a recovery event
+        val currentKeys = sortedProblems.map { it.key }.toSet()
+        knownProblems.keys.retainAll(currentKeys + alertedKeys)
+        persistAlertState()
 
         NagstamonWidgetProvider.updateAll(appContext)
         snap
-    }
+    } }
 
     suspend fun acknowledgeProblem(problem: IcingaProblem): Result<Unit> {
         val master = settingsStore.masters.value.firstOrNull { it.id == problem.masterId }
             ?: return Result.failure(IllegalStateException("Master not found"))
         val creds = settingsStore.getCredentials(master.id)
         val res = apiClient.acknowledgeProblem(master, creds, problem)
-        if (res.isSuccess) pollAll(notifyOnNew = false)
+        if (res.isSuccess) pollAll()
         return res
     }
 
@@ -163,7 +186,7 @@ class MonitorRepository(
             ?: return Result.failure(IllegalStateException("Master not found"))
         val creds = settingsStore.getCredentials(master.id)
         val res = apiClient.scheduleDowntime(master, creds, problem, minutes)
-        if (res.isSuccess) pollAll(notifyOnNew = false)
+        if (res.isSuccess) pollAll()
         return res
     }
 
@@ -172,7 +195,7 @@ class MonitorRepository(
             ?: return Result.failure(IllegalStateException("Master not found"))
         val creds = settingsStore.getCredentials(master.id)
         val res = apiClient.rescheduleCheck(master, creds, problem)
-        if (res.isSuccess) pollAll(notifyOnNew = false)
+        if (res.isSuccess) pollAll()
         return res
     }
 
@@ -191,8 +214,7 @@ class MonitorRepository(
     private fun evaluateMasterHealth(
         statuses: Map<String, MasterStatus>,
         cfg: AlertSettings,
-        nowSec: Long,
-        notifyOnNew: Boolean
+        nowSec: Long
     ) {
         val newEvents = mutableListOf<AlertEvent>()
         for ((id, st) in statuses) {
@@ -214,15 +236,13 @@ class MonitorRepository(
                 masterFailCounts[id] = fails
                 if (fails >= 3 && alertedDownMasters.add(id)) {
                     val errText = st.error ?: "Unreachable"
-                    if (notifyOnNew) {
-                        notifier.notifyMasterUnreachable(st.masterHost, errText)
-                        apiClient.sendPushRelay(
-                            cfg.pushRelayUrl,
-                            "MASTER UNREACHABLE · ${st.masterHost}",
-                            errText,
-                            highPriority = true
-                        )
-                    }
+                    notifier.notifyMasterUnreachable(st.masterHost, errText)
+                    apiClient.sendPushRelay(
+                        cfg.pushRelayUrl,
+                        "MASTER UNREACHABLE · ${st.masterHost}",
+                        errText,
+                        highPriority = true
+                    )
                     newEvents += AlertEvent(
                         id = "mdn_${id}_$nowSec",
                         timestampEpochSec = nowSec,
@@ -293,13 +313,14 @@ class MonitorRepository(
                     keysToRemove += k
                     pendingClearCounts.remove(k)
                     escalatedKeys.remove(k)
-                    lastKnownProblems.remove(k)?.let { prev ->
+                    knownProblems.remove(k)?.let { prev ->
+                        val mins = if (prev.lastStateChangeEpochSec > 0) (nowSec - prev.lastStateChangeEpochSec) / 60 else -1
                         newEvents += AlertEvent(
                             id = "clr_${k.hashCode()}_$nowSec",
                             timestampEpochSec = nowSec,
                             type = EventType.CLEARED,
-                            title = "${prev.hostName} ! ${prev.serviceName}",
-                            subtitle = "Recovered",
+                            title = prev.title,
+                            subtitle = if (mins >= 0) "Recovered after ${mins}′" else "Recovered",
                             masterHost = prev.masterHost,
                             severityLabel = "OK"
                         )

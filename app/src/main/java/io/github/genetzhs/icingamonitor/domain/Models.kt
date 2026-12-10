@@ -69,6 +69,8 @@ data class IcingaProblem(
     val masterWebUrl: String,
     val hostName: String,
     val serviceName: String,
+    /** Icinga object name of the service (not the display name); empty for host problems. */
+    val serviceObjectName: String = "",
     val isHostProblem: Boolean,
     val severity: Severity,
     val isHard: Boolean,
@@ -114,3 +116,21 @@ data class AlertEvent(
     val severityLabel: String
 )
 
+
+/** Anti-flap / alert bookkeeping that must survive process death (WorkManager mode). */
+@Serializable
+data class KnownProblem(
+    val title: String,
+    val masterHost: String,
+    val lastStateChangeEpochSec: Long
+)
+
+@Serializable
+data class AlertState(
+    val pendingNewCounts: Map<String, Int> = emptyMap(),
+    val pendingClearCounts: Map<String, Int> = emptyMap(),
+    val masterFailCounts: Map<String, Int> = emptyMap(),
+    val alertedDownMasters: Set<String> = emptySet(),
+    val escalatedKeys: Set<String> = emptySet(),
+    val knownProblems: Map<String, KnownProblem> = emptyMap()
+)

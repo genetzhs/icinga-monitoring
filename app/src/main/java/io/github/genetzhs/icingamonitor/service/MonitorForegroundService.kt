@@ -56,7 +56,7 @@ class MonitorForegroundService : Service() {
                     break
                 }
 
-                val snap = runCatching { repo.pollAll(notifyOnNew = true) }.getOrNull()
+                val snap = runCatching { repo.pollAll() }.getOrNull()
                 if (snap != null) {
                     val active = snap.problems.filter { it.isHard && !it.isAcknowledged && !it.inDowntime }
                     val crit = active.filter { it.severity == Severity.CRITICAL || it.severity == Severity.DOWN }
