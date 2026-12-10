@@ -50,6 +50,8 @@ data class AlertSettings(
     val biometricLockEnabled: Boolean = false,
     val vibrateHighPriority: Boolean = true,
     val pushRelayUrl: String = "",
+    /** Notify for hosts/services behind a DOWN parent (Icinga itself suppresses these). */
+    val notifyUnreachable: Boolean = false,
     /** "" = follow the system language, otherwise "en" or "el". */
     val language: String = ""
 )
@@ -83,8 +85,12 @@ data class IcingaProblem(
     val output: String,
     val lastCheckEpochSec: Long,
     val lastStateChangeEpochSec: Long,
-    val isFlapping: Boolean = false
+    val isFlapping: Boolean = false,
+    /** Icinga's last_reachable == false: a parent host is down, so this is a consequence, not a cause. */
+    val isUnreachable: Boolean = false
 ) {
+    /** DOWN hosts behind a failed parent are UNREACHABLE in Icinga, not DOWN. */
+    val stateLabel: String get() = if (isUnreachable && isHostProblem) "UNREACHABLE" else severity.label
     val stateTypeLabel: String get() = if (isHard) "HARD" else "SOFT"
     val attemptLabel: String get() = "$stateTypeLabel $attempt/$maxAttempts"
 }
@@ -134,5 +140,7 @@ data class AlertState(
     val masterFailCounts: Map<String, Int> = emptyMap(),
     val alertedDownMasters: Set<String> = emptySet(),
     val escalatedKeys: Set<String> = emptySet(),
-    val knownProblems: Map<String, KnownProblem> = emptyMap()
+    val knownProblems: Map<String, KnownProblem> = emptyMap(),
+    /** Alerted silently during quiet hours; notified when quiet hours end if still active. */
+    val quietDeferredKeys: Set<String> = emptySet()
 )

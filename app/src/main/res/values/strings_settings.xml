@@ -17,7 +17,7 @@
     <string name="settings_notify_unknown_title">Unknown</string>
     <string name="settings_notify_unknown_subtitle">Notify on HARD UNKNOWN</string>
     <string name="settings_quiet_hours_title">Quiet hours</string>
-    <string name="settings_quiet_hours_subtitle">23:00–07:00 mutes Warning/Unknown · Critical still alerts</string>
+    <string name="settings_quiet_hours_subtitle">23:00–07:00 holds Warning/Unknown until 07:00 · Critical still alerts</string>
     <string name="settings_critical_sound_title">Critical sound &amp; vibration</string>
     <string name="settings_critical_sound_subtitle">Open Android channel settings</string>
     <string name="settings_test_notification_title">Test notification</string>
@@ -113,4 +113,6 @@
     <string name="settings_password_too_short">At least 8 characters</string>
     <string name="settings_password_mismatch">Passwords do not match</string>
     <string name="settings_password_empty_hint">Empty = export without credentials</string>
+    <string name="settings_notify_unreachable_title">Notify UNREACHABLE</string>
+    <string name="settings_notify_unreachable_subtitle">Hosts and services behind a DOWN parent (Icinga suppresses these)</string>
 </resources>

@@ -166,11 +166,11 @@ class AlertNotifier(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val what = if (problem.isHostProblem) "Host DOWN" else problem.serviceName
+        val what = if (problem.isHostProblem) "Host ${problem.stateLabel}" else problem.serviceName
         val title = "${severityEmoji(problem.severity)} ${problem.hostName} — $what"
         val reason = problem.output.lineSequence().firstOrNull()?.trim().orEmpty()
-            .ifEmpty { problem.severity.label }
-        val meta = "${problem.severity.label} · ${problem.attemptLabel} · ${shortMaster(problem.masterHost)}"
+            .ifEmpty { problem.stateLabel }
+        val meta = "${problem.stateLabel} · ${problem.attemptLabel} · ${shortMaster(problem.masterHost)}"
 
         val notif = NotificationCompat.Builder(context, channel)
             .setSmallIcon(android.R.drawable.stat_notify_error)

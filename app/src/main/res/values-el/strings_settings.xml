@@ -17,7 +17,7 @@
     <string name="settings_notify_unknown_title">Unknown</string>
     <string name="settings_notify_unknown_subtitle">Ειδοποίηση για HARD UNKNOWN</string>
     <string name="settings_quiet_hours_title">Ώρες ησυχίας</string>
-    <string name="settings_quiet_hours_subtitle">23:00–07:00 σίγαση Warning/Unknown · τα Critical περνούν</string>
+    <string name="settings_quiet_hours_subtitle">23:00–07:00 Warning/Unknown περιμένουν ως τις 07:00 · τα Critical περνούν</string>
     <string name="settings_critical_sound_title">Ήχος &amp; δόνηση Critical</string>
     <string name="settings_critical_sound_subtitle">Άνοιγμα ρυθμίσεων καναλιού Android</string>
     <string name="settings_test_notification_title">Δοκιμαστική ειδοποίηση</string>
@@ -111,4 +111,6 @@
     <string name="settings_password_too_short">Τουλάχιστον 8 χαρακτήρες</string>
     <string name="settings_password_mismatch">Οι κωδικοί δεν ταιριάζουν</string>
     <string name="settings_password_empty_hint">Κενό = export χωρίς credentials</string>
+    <string name="settings_notify_unreachable_title">Ειδοποίηση για UNREACHABLE</string>
+    <string name="settings_notify_unreachable_subtitle">Hosts και services πίσω από parent που είναι DOWN (το Icinga τα αποσιωπά)</string>
 </resources>

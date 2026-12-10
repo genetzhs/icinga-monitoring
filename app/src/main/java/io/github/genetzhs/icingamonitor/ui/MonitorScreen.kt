@@ -396,7 +396,7 @@ fun MonitorScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SeverityBadge(p.severity)
+                    SeverityBadge(p.severity, p.stateLabel)
                     MetaTag(p.attemptLabel)
                     if (p.isAcknowledged) MetaTag(stringResource(R.string.monitor_tag_ack), highlighted = true)
                     if (p.inDowntime) MetaTag(stringResource(R.string.monitor_tag_downtime), highlighted = true)
@@ -912,7 +912,7 @@ private fun ProblemCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SeverityBadge(problem.severity)
+                        SeverityBadge(problem.severity, problem.stateLabel)
                         MetaTag(problem.attemptLabel)
                         if (problem.isAcknowledged) MetaTag(stringResource(R.string.monitor_tag_ack), highlighted = true)
                         if (problem.inDowntime) MetaTag(stringResource(R.string.monitor_tag_dt), highlighted = true)
@@ -983,7 +983,7 @@ private fun ProblemCard(
 }
 
 @Composable
-private fun SeverityBadge(severity: Severity) {
+private fun SeverityBadge(severity: Severity, label: String = severity.label) {
     val c = severityColor(severity)
     Box(
         modifier = Modifier
@@ -992,7 +992,7 @@ private fun SeverityBadge(severity: Severity) {
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(
-            text = severity.label,
+            text = label,
             color = c,
             fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold,

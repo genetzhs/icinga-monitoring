@@ -13,7 +13,8 @@ class AlertEngine(
     val escalatedKeys: MutableSet<String>,
     val knownProblems: MutableMap<String, KnownProblem>,
     val masterFailCounts: MutableMap<String, Int>,
-    val alertedDownMasters: MutableSet<String>
+    val alertedDownMasters: MutableSet<String>,
+    val quietDeferredKeys: MutableSet<String> = mutableSetOf()
 ) {
     data class Decision(
         /** True on the very first evaluation: current problems were recorded silently. */
@@ -84,6 +85,7 @@ class AlertEngine(
             }
         }
         alertedKeys.removeAll(keysToRemove.toSet())
+        quietDeferredKeys.retainAll(alertedKeys)
 
         val requiredPolls = cfg.confirmationPolls.coerceIn(1, 3)
         val newly = mutableListOf<IcingaProblem>()
@@ -95,6 +97,11 @@ class AlertEngine(
             val suppressedByQuiet = quiet && (p.severity == Severity.WARNING || p.severity == Severity.UNKNOWN)
 
             if (p.key in alertedKeys) {
+                // Deferred by quiet hours and still a problem: notify now that quiet hours are over.
+                if (!quiet && quietDeferredKeys.remove(p.key) && !isMuted) {
+                    notify += p
+                    continue
+                }
                 if (cfg.escalationMinutes > 0 &&
                     !isMuted && !suppressedByQuiet &&
                     (p.severity == Severity.CRITICAL || p.severity == Severity.DOWN) &&
@@ -119,7 +126,8 @@ class AlertEngine(
             pendingNewCounts.remove(p.key)
             alertedKeys += p.key
             newly += p
-            if (!isMuted && !suppressedByQuiet) notify += p
+            if (suppressedByQuiet) quietDeferredKeys += p.key
+            else if (!isMuted) notify += p
         }
 
         return Decision(newlyAlerted = newly, toNotify = notify, escalated = escalated, cleared = cleared)
@@ -142,7 +150,8 @@ class AlertEngine(
             }
             val stateOk = cfg.includeSoftStates || p.isHard
             val ackOk = !cfg.ignoreAckAndDowntime || (!p.isAcknowledged && !p.inDowntime)
-            sevOk && stateOk && ackOk
+            val reachOk = cfg.notifyUnreachable || !p.isUnreachable
+            sevOk && stateOk && ackOk && reachOk
         }
 
         fun isInQuietHours(cfg: AlertSettings, hour: Int): Boolean {

@@ -34,7 +34,8 @@ class AlertEngineTest {
         hard: Boolean = true,
         ack: Boolean = false,
         flapping: Boolean = false,
-        master: String = m1
+        master: String = m1,
+        unreachable: Boolean = false
     ) = IcingaProblem(
         key = "$master|web01!$service",
         masterId = master,
@@ -52,7 +53,8 @@ class AlertEngineTest {
         output = "out",
         lastCheckEpochSec = now,
         lastStateChangeEpochSec = now - changedAgoSec,
-        isFlapping = flapping
+        isFlapping = flapping,
+        isUnreachable = unreachable
     )
 
     private fun poll(
@@ -210,5 +212,29 @@ class AlertEngineTest {
         assertFalse(AlertEngine.isInQuietHours(s, 7))
         assertFalse(AlertEngine.isInQuietHours(s, 12))
         assertFalse(AlertEngine.isInQuietHours(s.copy(quietHoursEnabled = false), 3))
+    }
+
+    @Test fun `warning held during quiet hours notifies once they end`() {
+        val s = cfg.copy(confirmationPolls = 1, notifyWarning = true)
+        val w = problem("cpu", Severity.WARNING)
+        assertTrue(poll(w, settings = s, quiet = true).toNotify.isEmpty())
+        assertTrue(poll(w, settings = s, quiet = true).toNotify.isEmpty())
+        assertEquals(1, poll(w, settings = s, quiet = false).toNotify.size)
+        assertTrue(poll(w, settings = s, quiet = false).toNotify.isEmpty())
+    }
+
+    @Test fun `warning that recovers during quiet hours never notifies`() {
+        val s = cfg.copy(confirmationPolls = 1, notifyWarning = true)
+        poll(problem("cpu", Severity.WARNING), settings = s, quiet = true)
+        poll(settings = s, quiet = true)
+        poll(settings = s, quiet = true)
+        assertTrue(engine.quietDeferredKeys.isEmpty())
+        assertTrue(poll(settings = s).toNotify.isEmpty())
+    }
+
+    @Test fun `unreachable objects are not eligible unless enabled`() {
+        val ps = listOf(problem("a", unreachable = true), problem("b"))
+        assertEquals(listOf("b"), AlertEngine.filterEligible(ps, emptyMap(), AlertSettings()).map { it.serviceName })
+        assertEquals(2, AlertEngine.filterEligible(ps, emptyMap(), AlertSettings(notifyUnreachable = true)).size)
     }
 }

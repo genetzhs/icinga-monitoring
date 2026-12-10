@@ -68,7 +68,8 @@ class MonitorRepository(
             escalatedKeys = saved.escalatedKeys.toMutableSet(),
             knownProblems = saved.knownProblems.toMutableMap(),
             masterFailCounts = saved.masterFailCounts.toMutableMap(),
-            alertedDownMasters = saved.alertedDownMasters.toMutableSet()
+            alertedDownMasters = saved.alertedDownMasters.toMutableSet(),
+            quietDeferredKeys = saved.quietDeferredKeys.toMutableSet()
         )
     }
 
@@ -81,7 +82,8 @@ class MonitorRepository(
                 masterFailCounts = engine.masterFailCounts.toMap(),
                 alertedDownMasters = engine.alertedDownMasters.toSet(),
                 escalatedKeys = engine.escalatedKeys.toSet(),
-                knownProblems = engine.knownProblems.toMap()
+                knownProblems = engine.knownProblems.toMap(),
+                quietDeferredKeys = engine.quietDeferredKeys.toSet()
             )
         )
     }
@@ -291,7 +293,7 @@ class MonitorRepository(
                 title = "${p.hostName} ! ${p.serviceName}",
                 subtitle = p.output,
                 masterHost = p.masterHost,
-                severityLabel = p.severity.label
+                severityLabel = p.stateLabel
             )
         }
 
@@ -303,7 +305,7 @@ class MonitorRepository(
         toNotify.forEach { p ->
             apiClient.sendPushRelay(
                 cfg.pushRelayUrl,
-                "${p.severity.label} · ${p.hostName}",
+                "${p.stateLabel} · ${p.hostName}",
                 "${p.serviceName}: ${p.output}",
                 highPriority = (p.severity == Severity.CRITICAL || p.severity == Severity.DOWN)
             )

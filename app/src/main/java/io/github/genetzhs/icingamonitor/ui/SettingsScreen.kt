@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -272,6 +273,10 @@ fun SettingsScreen(
                 Divider()
                 ToggleRow(Icons.Rounded.VerifiedUser, CinematicColors.Mint, stringResource(R.string.settings_ignore_ack_title), stringResource(R.string.settings_ignore_ack_subtitle), cfg.ignoreAckAndDowntime) {
                     onUpdateSettings(cfg.copy(ignoreAckAndDowntime = it))
+                }
+                Divider()
+                ToggleRow(Icons.Rounded.AccountTree, CinematicColors.TextMuted, stringResource(R.string.settings_notify_unreachable_title), stringResource(R.string.settings_notify_unreachable_subtitle), cfg.notifyUnreachable) {
+                    onUpdateSettings(cfg.copy(notifyUnreachable = it))
                 }
                 Divider()
                 SettingRow(Icons.Rounded.FilterAlt, CinematicColors.VioletHi, stringResource(R.string.settings_exclusions_title),

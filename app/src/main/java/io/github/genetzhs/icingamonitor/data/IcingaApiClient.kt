@@ -334,7 +334,8 @@ class IcingaApiClient {
                 output = output.ifEmpty { "Host unreachable" },
                 lastCheckEpochSec = lastCheck,
                 lastStateChangeEpochSec = lastChange,
-                isFlapping = attrs.bool("flapping")
+                isFlapping = attrs.bool("flapping"),
+                isUnreachable = (attrs["last_reachable"] as? JsonPrimitive)?.content == "false"
             )
         }
         return list
@@ -395,7 +396,8 @@ class IcingaApiClient {
                 output = output.ifEmpty { "No output" },
                 lastCheckEpochSec = lastCheck,
                 lastStateChangeEpochSec = lastChange,
-                isFlapping = attrs.bool("flapping")
+                isFlapping = attrs.bool("flapping"),
+                isUnreachable = (attrs["last_reachable"] as? JsonPrimitive)?.content == "false"
             )
         }
         return list
