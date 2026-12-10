@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,7 +139,7 @@ private fun NagstamonRoot(
             if (enabling) {
                 // Never lock the user out: refuse to turn the lock on.
                 vm.updateAlertSettings(state.alertSettings.copy(biometricLockEnabled = false))
-                vm.showMessage("Ορίστε πρώτα κλείδωμα οθόνης ή δακτυλικό στη συσκευή")
+                vm.showMessage(activity.getString(R.string.main_lock_setup_first))
                 unlocked = true
             } else {
                 // Fail closed: stay locked until the device has a usable screen lock again.
@@ -163,10 +164,10 @@ private fun NagstamonRoot(
             }
         )
         val builder = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock Nagstamon")
-            .setSubtitle("Δακτυλικό αποτύπωμα ή PIN συσκευής")
+            .setTitle(activity.getString(R.string.main_biometric_title))
+            .setSubtitle(activity.getString(R.string.main_biometric_subtitle))
             .setAllowedAuthenticators(authenticators)
-        if (Build.VERSION.SDK_INT < 30) builder.setNegativeButtonText("Άκυρο")
+        if (Build.VERSION.SDK_INT < 30) builder.setNegativeButtonText(activity.getString(R.string.main_cancel))
         promptShowing = true
         prompt.authenticate(builder.build())
     }
@@ -255,7 +256,7 @@ private fun NagstamonRoot(
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = "Nagstamon Locked",
+                    text = stringResource(R.string.main_locked_title),
                     color = CinematicColors.TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
@@ -263,7 +264,7 @@ private fun NagstamonRoot(
                 Spacer(Modifier.height(14.dp))
                 if (lockUnavailable) {
                     Text(
-                        text = "Η συσκευή δεν έχει πλέον κλείδωμα οθόνης ή δακτυλικό.\nΟρίστε ένα για να ξεκλειδώσετε.",
+                        text = stringResource(R.string.main_lock_unavailable),
                         color = CinematicColors.TextMuted,
                         fontSize = 13.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -276,7 +277,7 @@ private fun NagstamonRoot(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = CinematicColors.Violet)
                     ) {
-                        Text("Ρυθμίσεις ασφαλείας")
+                        Text(stringResource(R.string.main_security_settings))
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -284,7 +285,7 @@ private fun NagstamonRoot(
                     onClick = { triggerBiometric() },
                     colors = ButtonDefaults.buttonColors(containerColor = CinematicColors.Violet)
                 ) {
-                    Text("Unlock")
+                    Text(stringResource(R.string.main_unlock))
                 }
             }
         } else {
@@ -355,19 +356,19 @@ private fun NagstamonRoot(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         DockTab(
-                            label = "Monitor",
+                            label = stringResource(R.string.main_tab_monitor),
                             icon = Icons.Rounded.MonitorHeart,
                             selected = activeTab == 0,
                             onClick = { activeTab = 0 }
                         )
                         DockTab(
-                            label = "Events",
+                            label = stringResource(R.string.main_tab_events),
                             icon = Icons.Rounded.History,
                             selected = activeTab == 1,
                             onClick = { activeTab = 1 }
                         )
                         DockTab(
-                            label = "Settings",
+                            label = stringResource(R.string.main_tab_settings),
                             icon = Icons.Rounded.Settings,
                             selected = activeTab == 2,
                             onClick = { activeTab = 2 }

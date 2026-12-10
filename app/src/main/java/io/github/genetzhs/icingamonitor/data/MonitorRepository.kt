@@ -1,6 +1,8 @@
 package io.github.genetzhs.icingamonitor.data
 
 import android.content.Context
+import io.github.genetzhs.icingamonitor.LocaleHelper
+import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.AlertEvent
 import io.github.genetzhs.icingamonitor.domain.AlertSettings
 import io.github.genetzhs.icingamonitor.domain.EventType
@@ -32,6 +34,10 @@ class MonitorRepository(
     private val appContext = context.applicationContext
     val apiClient = IcingaApiClient()
     private val notifier = AlertNotifier(appContext)
+
+    /** Events are stored pre-formatted: format them in the in-app language current at creation time. */
+    private fun str(id: Int, vararg args: Any): String =
+        LocaleHelper.localized(appContext).getString(id, *args)
 
     private val _snapshot = MutableStateFlow(PollSnapshot())
     val snapshot: StateFlow<PollSnapshot> = _snapshot.asStateFlow()
@@ -132,7 +138,7 @@ class MonitorRepository(
                     masterId = master.id,
                     masterHost = master.host,
                     isReachable = false,
-                    error = err.message ?: "Connection failed",
+                    error = err.message ?: str(R.string.event_connection_failed),
                     lastSuccessEpochSec = _snapshot.value.masterStatuses[master.id]?.lastSuccessEpochSec ?: 0L
                 )
             }
@@ -226,7 +232,7 @@ class MonitorRepository(
                         timestampEpochSec = nowSec,
                         type = EventType.MASTER_UP,
                         title = st.masterHost,
-                        subtitle = "Master connectivity restored (${st.latencyMs}ms)",
+                        subtitle = str(R.string.event_master_restored, st.latencyMs),
                         masterHost = st.masterHost,
                         severityLabel = "OK"
                     )
@@ -235,11 +241,11 @@ class MonitorRepository(
                 val fails = (masterFailCounts[id] ?: 0) + 1
                 masterFailCounts[id] = fails
                 if (fails >= 3 && alertedDownMasters.add(id)) {
-                    val errText = st.error ?: "Unreachable"
+                    val errText = st.error ?: str(R.string.event_master_unreachable)
                     notifier.notifyMasterUnreachable(st.masterHost, errText)
                     apiClient.sendPushRelay(
                         cfg.pushRelayUrl,
-                        "MASTER UNREACHABLE · ${st.masterHost}",
+                        str(R.string.notif_master_unreachable_title, st.masterHost),
                         errText,
                         highPriority = true
                     )
@@ -320,7 +326,7 @@ class MonitorRepository(
                             timestampEpochSec = nowSec,
                             type = EventType.CLEARED,
                             title = prev.title,
-                            subtitle = if (mins >= 0) "Recovered after ${mins}′" else "Recovered",
+                            subtitle = if (mins >= 0) str(R.string.event_recovered_after, mins) else str(R.string.event_recovered),
                             masterHost = prev.masterHost,
                             severityLabel = "OK"
                         )
@@ -352,7 +358,7 @@ class MonitorRepository(
                     (nowSec - p.lastStateChangeEpochSec) >= cfg.escalationMinutes * 60L
                 ) {
                     escalatedKeys += p.key
-                    toNotify += p.copy(output = "[ESCALATED >${cfg.escalationMinutes}m] ${p.output}")
+                    toNotify += p.copy(output = str(R.string.event_escalated_prefix, cfg.escalationMinutes) + " " + p.output)
                 }
                 continue
             }

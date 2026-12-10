@@ -65,12 +65,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.IcingaProblem
 import io.github.genetzhs.icingamonitor.domain.MasterConfig
 import io.github.genetzhs.icingamonitor.domain.MasterStatus
@@ -142,6 +145,7 @@ fun MonitorScreen(
                 HeaderBar(
                     lastPollEpochSec = state.lastPollEpochSec,
                     isPolling = state.isPolling,
+                    masterCount = state.masters.size,
                     countdownSeconds = countdownSeconds,
                     totalCountdownSec = totalCountdownSec,
                     onRefresh = onRefresh
@@ -172,13 +176,13 @@ fun MonitorScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "API Credentials Required",
+                                text = stringResource(R.string.monitor_credentials_required_title),
                                 color = CinematicColors.TextPrimary,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Tap to configure Icinga2 :5665 login in Settings",
+                                text = stringResource(R.string.monitor_credentials_required_body),
                                 color = CinematicColors.TextMuted,
                                 fontSize = 11.5.sp
                             )
@@ -265,7 +269,7 @@ fun MonitorScreen(
                             decorationBox = { inner ->
                                 if (state.filter.searchQuery.isEmpty()) {
                                     Text(
-                                        text = "Search host, service, or output…",
+                                        text = stringResource(R.string.monitor_search_placeholder),
                                         color = CinematicColors.TextFaint,
                                         fontSize = 13.sp
                                     )
@@ -284,16 +288,16 @@ fun MonitorScreen(
                 ) {
                     FilterPill(
                         text = when (state.filter.ackFilter) {
-                            AckFilterMode.UNHANDLED -> "Show: Unhandled"
-                            AckFilterMode.ACK_DT_ONLY -> "Show: only Ack/DT (${state.ackDtCount})"
-                            AckFilterMode.ALL -> "Show: All"
+                            AckFilterMode.UNHANDLED -> stringResource(R.string.monitor_filter_show_unhandled)
+                            AckFilterMode.ACK_DT_ONLY -> stringResource(R.string.monitor_filter_show_ack_dt_only, state.ackDtCount)
+                            AckFilterMode.ALL -> stringResource(R.string.monitor_filter_show_all)
                         },
                         active = state.filter.ackFilter != AckFilterMode.UNHANDLED,
                         onClick = onCycleAckFilter
                     )
-                    FilterPill("HARD only", state.filter.hardOnly, onToggleHardOnly)
-                    FilterPill("Hide Muted (${state.mutedKeys.size})", state.filter.hideMuted, onToggleHideMuted)
-                    FilterPill("Reset filters", false, onResetFilters)
+                    FilterPill(stringResource(R.string.monitor_filter_hard_only), state.filter.hardOnly, onToggleHardOnly)
+                    FilterPill(stringResource(R.string.monitor_filter_hide_muted, state.mutedKeys.size), state.filter.hideMuted, onToggleHideMuted)
+                    FilterPill(stringResource(R.string.monitor_filter_reset), false, onResetFilters)
                 }
             }
         }
@@ -330,20 +334,20 @@ fun MonitorScreen(
                             state.filter.selectedMasterId != null ||
                             state.filter.searchQuery.isNotBlank()
                         Text(
-                            text = if (filtersActive) "Δεν υπάρχουν αποτελέσματα για τα φίλτρα" else "All clear across 2 masters",
+                            text = if (filtersActive) stringResource(R.string.monitor_empty_no_results) else pluralStringResource(R.plurals.monitor_empty_all_clear, state.masters.size, state.masters.size),
                             color = CinematicColors.TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (filtersActive) activeFiltersSummary(state.filter) else "No matching unhandled problems.",
+                            text = if (filtersActive) activeFiltersSummary(state.filter) else stringResource(R.string.monitor_empty_no_unhandled),
                             color = CinematicColors.TextMuted,
                             fontSize = 12.5.sp
                         )
                         if (filtersActive) {
                             Spacer(modifier = Modifier.height(12.dp))
-                            FilterPill("Καθαρισμός φίλτρων", true, onResetFilters)
+                            FilterPill(stringResource(R.string.monitor_filter_clear), true, onResetFilters)
                         }
                     }
                 }
@@ -394,8 +398,8 @@ fun MonitorScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SeverityBadge(p.severity)
                     MetaTag(p.attemptLabel)
-                    if (p.isAcknowledged) MetaTag("ACK", highlighted = true)
-                    if (p.inDowntime) MetaTag("DOWNTIME", highlighted = true)
+                    if (p.isAcknowledged) MetaTag(stringResource(R.string.monitor_tag_ack), highlighted = true)
+                    if (p.inDowntime) MetaTag(stringResource(R.string.monitor_tag_downtime), highlighted = true)
                 }
 
                 Text(
@@ -430,8 +434,8 @@ fun MonitorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    KvBox("Master", p.masterHost, Modifier.weight(1f))
-                    KvBox("Duration", formatDuration(p.lastStateChangeEpochSec), Modifier.weight(1f))
+                    KvBox(stringResource(R.string.monitor_detail_master), p.masterHost, Modifier.weight(1f))
+                    KvBox(stringResource(R.string.monitor_detail_duration), formatDuration(p.lastStateChangeEpochSec), Modifier.weight(1f))
                 }
 
                 // Icinga2 API Actions (ACK / DT 1h / Recheck)
@@ -448,7 +452,7 @@ fun MonitorScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0x2E4FC3F7))
                     ) {
-                        Text("ACK", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Sky)
+                        Text(stringResource(R.string.monitor_action_ack), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Sky)
                     }
                     Button(
                         onClick = {
@@ -459,7 +463,7 @@ fun MonitorScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0x2EFFB547))
                     ) {
-                        Text("DT 1h", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Warn)
+                        Text(stringResource(R.string.monitor_action_downtime_1h), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Warn)
                     }
                     Button(
                         onClick = {
@@ -470,7 +474,7 @@ fun MonitorScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0x2E45E3A5))
                     ) {
-                        Text("Recheck", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Mint)
+                        Text(stringResource(R.string.monitor_action_recheck), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Mint)
                     }
                 }
 
@@ -490,10 +494,14 @@ fun MonitorScreen(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0x3345E3A5))
                         ) {
-                            Text("Unmute Alerts", fontSize = 12.sp, color = CinematicColors.Mint)
+                            Text(stringResource(R.string.monitor_action_unmute), fontSize = 12.sp, color = CinematicColors.Mint)
                         }
                     } else {
-                        listOf(1 to "Mute 1h", 4 to "Mute 4h", 24 to "Mute 24h").forEach { (hrs, lbl) ->
+                        listOf(
+                            1 to stringResource(R.string.monitor_action_mute_1h),
+                            4 to stringResource(R.string.monitor_action_mute_4h),
+                            24 to stringResource(R.string.monitor_action_mute_24h)
+                        ).forEach { (hrs, lbl) ->
                             Button(
                                 onClick = {
                                     onMuteProblem(p.key, hrs)
@@ -520,7 +528,7 @@ fun MonitorScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = CinematicColors.Violet)
                 ) {
-                    Text("Open in IcingaWeb2", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.monitor_action_open_icingaweb2), fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(8.dp))
                     Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
@@ -533,6 +541,7 @@ fun MonitorScreen(
 private fun HeaderBar(
     lastPollEpochSec: Long,
     isPolling: Boolean,
+    masterCount: Int,
     countdownSeconds: Int,
     totalCountdownSec: Int,
     onRefresh: () -> Unit
@@ -566,7 +575,7 @@ private fun HeaderBar(
                         .background(CinematicColors.Mint)
                 )
                 Text(
-                    text = "LIVE TELEMETRY",
+                    text = stringResource(R.string.monitor_header_live_telemetry),
                     color = CinematicColors.VioletHi,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -581,7 +590,7 @@ private fun HeaderBar(
                 letterSpacing = (-0.8).sp
             )
             Text(
-                text = if (isPolling) "Polling 2 masters…" else if (lastPollEpochSec > 0) "Synced at ${formatEpoch(lastPollEpochSec)}" else "Ready",
+                text = if (isPolling) pluralStringResource(R.plurals.monitor_header_polling, masterCount, masterCount) else if (lastPollEpochSec > 0) stringResource(R.string.monitor_header_synced_at, formatEpoch(lastPollEpochSec)) else stringResource(R.string.monitor_header_ready),
                 color = CinematicColors.TextMuted,
                 fontSize = 12.sp
             )
@@ -608,7 +617,7 @@ private fun HeaderBar(
                 if (isPolling) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Polling",
+                        contentDescription = stringResource(R.string.monitor_cd_polling),
                         tint = CinematicColors.Mint,
                         modifier = Modifier
                             .size(18.dp)
@@ -616,7 +625,7 @@ private fun HeaderBar(
                     )
                 } else {
                     Text(
-                        text = "${countdownSeconds}s",
+                        text = stringResource(R.string.monitor_countdown_seconds, countdownSeconds),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -665,7 +674,7 @@ private fun HeroStatusCard(state: MonitorUiState) {
                         color = if (critHard == 0) CinematicColors.Mint else CinematicColors.TextPrimary
                     )
                     Text(
-                        text = "CRITICAL",
+                        text = stringResource(R.string.monitor_hero_critical_label),
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,
@@ -676,7 +685,7 @@ private fun HeroStatusCard(state: MonitorUiState) {
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (critHard == 0) "0 Critical Alerts" else "$critHard Critical Alert${if (critHard == 1) "" else "s"}",
+                    text = pluralStringResource(R.plurals.monitor_hero_critical_alerts, critHard, critHard),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = CinematicColors.TextPrimary
@@ -684,9 +693,9 @@ private fun HeroStatusCard(state: MonitorUiState) {
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = if (critHard == 0 && total == 0) {
-                        "Όλοι οι masters είναι υγιείς"
+                        stringResource(R.string.monitor_hero_all_healthy)
                     } else {
-                        "${state.countWarn} warn · ${state.countUnkn} unkn (HARD)"
+                        stringResource(R.string.monitor_hero_warn_unkn_summary, state.countWarn, state.countUnkn)
                     },
                     fontSize = 12.sp,
                     color = CinematicColors.TextMuted
@@ -746,10 +755,11 @@ private fun MasterRowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val unreachableText = stringResource(R.string.monitor_master_unreachable)
                 val subText = when {
                     status == null -> "${master.versionHint} · :${master.apiPort}"
-                    status.isReachable -> "${master.versionHint} · ${status.latencyMs}ms"
-                    else -> "ERR: ${status.error ?: "unreachable"}"
+                    status.isReachable -> stringResource(R.string.monitor_master_latency, master.versionHint, status.latencyMs)
+                    else -> stringResource(R.string.monitor_master_error, status.error ?: unreachableText)
                 }
                 Text(
                     text = subText,
@@ -904,9 +914,9 @@ private fun ProblemCard(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         SeverityBadge(problem.severity)
                         MetaTag(problem.attemptLabel)
-                        if (problem.isAcknowledged) MetaTag("ACK", highlighted = true)
-                        if (problem.inDowntime) MetaTag("DT", highlighted = true)
-                        if (isMuted) MetaTag("MUTED", highlighted = true)
+                        if (problem.isAcknowledged) MetaTag(stringResource(R.string.monitor_tag_ack), highlighted = true)
+                        if (problem.inDowntime) MetaTag(stringResource(R.string.monitor_tag_dt), highlighted = true)
+                        if (isMuted) MetaTag(stringResource(R.string.monitor_tag_muted), highlighted = true)
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -929,7 +939,7 @@ private fun ProblemCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.NotificationsOff,
-                                contentDescription = "Quick mute 4h",
+                                contentDescription = stringResource(R.string.monitor_cd_quick_mute_4h),
                                 tint = if (isMuted) CinematicColors.VioletHi else CinematicColors.TextFaint,
                                 modifier = Modifier.size(13.dp)
                             )
@@ -1055,17 +1065,18 @@ private fun worstMasterGradient(
     }
 }
 
+@Composable
 private fun activeFiltersSummary(f: FilterState): String {
     val parts = mutableListOf<String>()
     when (f.ackFilter) {
-        AckFilterMode.ACK_DT_ONLY -> parts += "μόνο Ack/Downtime"
-        AckFilterMode.ALL -> parts += "όλα"
+        AckFilterMode.ACK_DT_ONLY -> parts += stringResource(R.string.monitor_summary_ack_dt_only)
+        AckFilterMode.ALL -> parts += stringResource(R.string.monitor_summary_all)
         AckFilterMode.UNHANDLED -> {}
     }
-    f.selectedSeverity?.let { parts += "μόνο ${it.label}" }
-    f.selectedMasterId?.let { parts += "master: $it" }
-    if (f.searchQuery.isNotBlank()) parts += "αναζήτηση: \"${f.searchQuery}\""
-    return "Ενεργά φίλτρα: " + parts.joinToString(" · ")
+    f.selectedSeverity?.let { parts += stringResource(R.string.monitor_summary_only_severity, it.label) }
+    f.selectedMasterId?.let { parts += stringResource(R.string.monitor_summary_master, it) }
+    if (f.searchQuery.isNotBlank()) parts += stringResource(R.string.monitor_summary_search, f.searchQuery)
+    return stringResource(R.string.monitor_summary_active_filters, parts.joinToString(" · "))
 }
 
 private fun formatEpoch(epochSec: Long): String {
@@ -1073,6 +1084,7 @@ private fun formatEpoch(epochSec: Long): String {
     return SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(epochSec * 1000L))
 }
 
+@Composable
 private fun formatDuration(sinceEpochSec: Long): String {
     if (sinceEpochSec <= 0L) return "--"
     val diff = ((System.currentTimeMillis() / 1000L) - sinceEpochSec).coerceAtLeast(0L)
@@ -1080,9 +1092,9 @@ private fun formatDuration(sinceEpochSec: Long): String {
     val hrs = mins / 60L
     val days = hrs / 24L
     return when {
-        days > 0 -> "${days}d ${hrs % 24}h"
-        hrs > 0 -> "${hrs}h ${mins % 60}m"
-        mins > 0 -> "${mins}m"
-        else -> "${diff}s"
+        days > 0 -> stringResource(R.string.monitor_duration_days_hours, days, hrs % 24)
+        hrs > 0 -> stringResource(R.string.monitor_duration_hours_minutes, hrs, mins % 60)
+        mins > 0 -> stringResource(R.string.monitor_duration_minutes, mins)
+        else -> stringResource(R.string.monitor_duration_seconds, diff)
     }
 }

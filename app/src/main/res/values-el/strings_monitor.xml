@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_credentials_required_title">Απαιτούνται διαπιστευτήρια API</string>
+    <string name="monitor_credentials_required_body">Πατήστε για ρύθμιση σύνδεσης Icinga2 :5665 στις Ρυθμίσεις</string>
+    <string name="monitor_search_placeholder">Αναζήτηση host, service ή output…</string>
+    <string name="monitor_filter_show_unhandled">Εμφάνιση: Ανοιχτά</string>
+    <string name="monitor_filter_show_ack_dt_only">Εμφάνιση: μόνο Ack/DT (%1$d)</string>
+    <string name="monitor_filter_show_all">Εμφάνιση: Όλα</string>
+    <string name="monitor_filter_hard_only">Μόνο HARD</string>
+    <string name="monitor_filter_hide_muted">Απόκρυψη σε σίγαση (%1$d)</string>
+    <string name="monitor_filter_reset">Επαναφορά φίλτρων</string>
+    <string name="monitor_filter_clear">Καθαρισμός φίλτρων</string>
+    <string name="monitor_empty_no_results">Δεν υπάρχουν αποτελέσματα για τα φίλτρα</string>
+    <string name="monitor_empty_no_unhandled">Δεν υπάρχουν ανοιχτά προβλήματα.</string>
+    <string name="monitor_tag_ack">ACK</string>
+    <string name="monitor_tag_downtime">DOWNTIME</string>
+    <string name="monitor_tag_dt">DT</string>
+    <string name="monitor_tag_muted">ΣΙΓΑΣΗ</string>
+    <string name="monitor_detail_master">Master</string>
+    <string name="monitor_detail_duration">Διάρκεια</string>
+    <string name="monitor_action_ack">ACK</string>
+    <string name="monitor_action_downtime_1h">DT 1ω</string>
+    <string name="monitor_action_recheck">Recheck</string>
+    <string name="monitor_action_unmute">Άρση σίγασης</string>
+    <string name="monitor_action_mute_1h">Σίγαση 1ω</string>
+    <string name="monitor_action_mute_4h">Σίγαση 4ω</string>
+    <string name="monitor_action_mute_24h">Σίγαση 24ω</string>
+    <string name="monitor_action_open_icingaweb2">Άνοιγμα στο IcingaWeb2</string>
+    <string name="monitor_header_live_telemetry">ΖΩΝΤΑΝΗ ΤΗΛΕΜΕΤΡΙΑ</string>
+    <string name="monitor_header_synced_at">Συγχρονίστηκε στις %1$s</string>
+    <string name="monitor_header_ready">Έτοιμο</string>
+    <string name="monitor_cd_polling">Poll σε εξέλιξη</string>
+    <string name="monitor_cd_quick_mute_4h">Γρήγορη σίγαση 4ω</string>
+    <string name="monitor_countdown_seconds">%1$dδ</string>
+    <string name="monitor_hero_critical_label">CRITICAL</string>
+    <plurals name="monitor_hero_critical_alerts">
+        <item quantity="one">%1$d CRITICAL ειδοποίηση</item>
+        <item quantity="other">%1$d CRITICAL ειδοποιήσεις</item>
+    </plurals>
+    <string name="monitor_hero_all_healthy">Όλοι οι masters είναι υγιείς</string>
+    <string name="monitor_hero_warn_unkn_summary">%1$d warn · %2$d unkn (HARD)</string>
+    <string name="monitor_master_latency">%1$s · %2$dms</string>
+    <string name="monitor_master_error">ΣΦΑΛΜΑ: %1$s</string>
+    <string name="monitor_master_unreachable">μη προσβάσιμος</string>
+    <string name="monitor_summary_ack_dt_only">μόνο Ack/Downtime</string>
+    <string name="monitor_summary_all">όλα</string>
+    <string name="monitor_summary_only_severity">μόνο %1$s</string>
+    <string name="monitor_summary_master">master: %1$s</string>
+    <string name="monitor_summary_search">αναζήτηση: \"%1$s\"</string>
+    <string name="monitor_summary_active_filters">Ενεργά φίλτρα: %1$s</string>
+    <string name="monitor_duration_days_hours">%1$dμ %2$dω</string>
+    <string name="monitor_duration_hours_minutes">%1$dω %2$dλ</string>
+    <string name="monitor_duration_minutes">%1$dλ</string>
+    <string name="monitor_duration_seconds">%1$dδ</string>
+    <plurals name="monitor_empty_all_clear">
+        <item quantity="one">Όλα OK στον %1$d master</item>
+        <item quantity="other">Όλα OK και στους %1$d masters</item>
+    </plurals>
+    <plurals name="monitor_header_polling">
+        <item quantity="one">Poll σε %1$d master…</item>
+        <item quantity="other">Poll σε %1$d masters…</item>
+    </plurals>
+</resources>

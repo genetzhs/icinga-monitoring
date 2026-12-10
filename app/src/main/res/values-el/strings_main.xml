@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MainActivity -->
+    <string name="main_lock_setup_first">Ορίστε πρώτα κλείδωμα οθόνης ή δακτυλικό στη συσκευή</string>
+    <string name="main_biometric_title">Ξεκλείδωμα Nagstamon</string>
+    <string name="main_biometric_subtitle">Δακτυλικό αποτύπωμα ή PIN συσκευής</string>
+    <string name="main_cancel">Άκυρο</string>
+    <string name="main_locked_title">Το Nagstamon είναι κλειδωμένο</string>
+    <string name="main_lock_unavailable">Η συσκευή δεν έχει πλέον κλείδωμα οθόνης ή δακτυλικό.\nΟρίστε ένα για να ξεκλειδώσετε.</string>
+    <string name="main_security_settings">Ρυθμίσεις ασφαλείας</string>
+    <string name="main_unlock">Ξεκλείδωμα</string>
+    <string name="main_tab_monitor">Monitor</string>
+    <string name="main_tab_events">Συμβάντα</string>
+    <string name="main_tab_settings">Ρυθμίσεις</string>
+
+    <!-- EventsScreen -->
+    <string name="events_filter_all">Όλα</string>
+    <string name="events_filter_problems">Προβλήματα</string>
+    <string name="events_filter_recovered">Επαναφορές</string>
+    <string name="events_filter_masters">Masters</string>
+    <string name="events_clear_title">Καθαρισμός ιστορικού;</string>
+    <plurals name="events_clear_message">
+        <item quantity="one">Θα διαγραφεί %d συμβάν από το κινητό.</item>
+        <item quantity="other">Θα διαγραφούν %d συμβάντα από το κινητό.</item>
+    </plurals>
+    <string name="events_delete">Διαγραφή</string>
+    <string name="events_cancel">Άκυρο</string>
+    <string name="events_header_kicker">ACTIVITY · ΤΕΛΕΥΤΑΙΑ %d</string>
+    <string name="events_title">Συμβάντα</string>
+    <string name="events_last">Τελευταίο: %s</string>
+    <string name="events_clear_cd">Καθαρισμός</string>
+    <string name="events_empty_title">Δεν υπάρχουν συμβάντα</string>
+    <string name="events_empty_body">Νέα προβλήματα, επαναφορές και πτώσεις masters θα εμφανίζονται εδώ.</string>
+    <string name="events_today">Σήμερα</string>
+    <string name="events_yesterday">Χθες</string>
+    <string name="events_just_now">μόλις τώρα</string>
+    <string name="events_ago_minutes">πριν %d\'</string>
+    <string name="events_ago_hours_minutes">πριν %1$dh %2$d\'</string>
+    <string name="events_dur_seconds">%ds</string>
+    <string name="events_dur_minutes">%d\'</string>
+    <string name="events_dur_hours_minutes">%1$dh %2$d\'</string>
+    <string name="events_dur_days_hours">%1$dd %2$dh</string>
+    <string name="events_verb_recovered">Επανήλθε</string>
+    <string name="events_verb_master_offline">Master offline</string>
+    <string name="events_verb_master_online">Master online</string>
+    <string name="events_tap_for_list">" · πάτα για λίστα"</string>
+    <string name="events_recovered_after">" · επανήλθε μετά από %s"</string>
+    <string name="events_recovered">" · επανήλθε"</string>
+    <string name="events_was_down_for">" · ήταν εκτός %s"</string>
+
+    <!-- MonitorViewModel -->
+    <string name="vm_ack_filter_unhandled">Ανοιχτά</string>
+    <string name="vm_ack_filter_all">Όλα</string>
+    <string name="vm_ack_filter_ack_dt">Ack / DT</string>
+    <string name="vm_keystore_unavailable">Το Keystore δεν λειτουργεί: τα credentials κρατιούνται μόνο μέχρι να κλείσει η εφαρμογή</string>
+    <string name="vm_problem_already_recovered">Το πρόβλημα έχει ήδη αποκατασταθεί</string>
+    <string name="vm_ack_ok">Έγινε ACK στο %s</string>
+    <string name="vm_ack_failed">Αποτυχία ACK: %s</string>
+    <string name="vm_downtime_ok">Downtime %1$dm στο %2$s</string>
+    <string name="vm_downtime_failed">Αποτυχία Downtime: %s</string>
+    <string name="vm_recheck_ok">Έγινε Recheck στο %s</string>
+    <string name="vm_recheck_failed">Αποτυχία Recheck: %s</string>
+    <string name="vm_backup_restored">Το backup επαναφέρθηκε</string>
+    <string name="vm_restore_failed">Αποτυχία επαναφοράς: %s</string>
+    <!-- Test results: SettingsScreen colours by prefix "OK"/"Cert fetched" and suffix "…"; keep them in every language. -->
+    <string name="vm_test_testing">Δοκιμή…</string>
+    <string name="vm_test_ok">OK · %dms</string>
+    <string name="vm_test_err">ERR: %s</string>
+    <string name="vm_test_failed">αποτυχία</string>
+    <string name="vm_cert_fetching">Λήψη πιστοποιητικού…</string>
+    <string name="vm_cert_fetched">Cert fetched — επιβεβαιώστε και αποθηκεύστε</string>
+    <string name="vm_cert_err">Cert ERR: %s</string>
+    <string name="vm_test_notification_output">CRITICAL - Δοκιμαστική ειδοποίηση από τις Ρυθμίσεις του Nagstamon Mobile</string>
+</resources>

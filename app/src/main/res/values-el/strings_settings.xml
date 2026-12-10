@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_eyebrow">ΔΙΑΜΟΡΦΩΣΗ</string>
+    <string name="settings_title">Ρυθμίσεις</string>
+
+    <string name="settings_group_masters">Icinga2 Masters</string>
+    <string name="settings_master_missing_credentials">Λείπουν credentials — πάτα για ρύθμιση</string>
+    <string name="settings_master_waiting_poll">%1$s · αναμονή poll</string>
+    <string name="settings_master_reachable">%1$s · %2$d ms · TLS pinned</string>
+    <string name="settings_master_unreachable">Μη διαθέσιμος</string>
+
+    <string name="settings_group_notifications">Ειδοποιήσεις</string>
+    <string name="settings_notify_critical_title">Critical &amp; Host Down</string>
+    <string name="settings_notify_critical_subtitle">Υψηλή προτεραιότητα, πάντα με ήχο</string>
+    <string name="settings_notify_warning_title">Warnings</string>
+    <string name="settings_notify_warning_subtitle">Ειδοποίηση για HARD WARNING</string>
+    <string name="settings_notify_unknown_title">Unknown</string>
+    <string name="settings_notify_unknown_subtitle">Ειδοποίηση για HARD UNKNOWN</string>
+    <string name="settings_quiet_hours_title">Ώρες ησυχίας</string>
+    <string name="settings_quiet_hours_subtitle">23:00–07:00 σίγαση Warning/Unknown · τα Critical περνούν</string>
+    <string name="settings_critical_sound_title">Ήχος &amp; δόνηση Critical</string>
+    <string name="settings_critical_sound_subtitle">Άνοιγμα ρυθμίσεων καναλιού Android</string>
+    <string name="settings_test_notification_title">Δοκιμαστική ειδοποίηση</string>
+    <string name="settings_test_notification_subtitle">Στέλνει ένα δείγμα CRITICAL τώρα</string>
+    <string name="settings_send">Αποστολή</string>
+
+    <string name="settings_group_noise">Έλεγχος θορύβου</string>
+    <string name="settings_min_duration_title">Ελάχ. διάρκεια HARD</string>
+    <string name="settings_min_duration_subtitle">Αγνόησε σύντομα blips (π.χ. ping4)</string>
+    <string name="settings_confirmation_title">Επιβεβαίωση</string>
+    <string name="settings_confirmation_subtitle">Διαδοχικά polls πριν την ειδοποίηση</string>
+    <plurals name="settings_polls_count">
+        <item quantity="one">%d poll</item>
+        <item quantity="other">%d polls</item>
+    </plurals>
+    <string name="settings_reminder_title">Υπενθύμιση</string>
+    <string name="settings_reminder_subtitle">Μία επανάληψη αν μείνει CRITICAL χωρίς χειρισμό</string>
+    <string name="settings_option_off">Όχι</string>
+    <string name="settings_option_1h">1ώ</string>
+    <string name="settings_ignore_flapping_title">Αγνόηση flapping</string>
+    <string name="settings_ignore_flapping_subtitle">Καμία ειδοποίηση όσο το Icinga βλέπει flapping</string>
+    <string name="settings_soft_states_title">Και SOFT states</string>
+    <string name="settings_soft_states_subtitle">Ειδοποίηση πριν το max_check_attempts</string>
+    <string name="settings_ignore_ack_title">Αγνόηση ACK &amp; Downtime</string>
+    <string name="settings_ignore_ack_subtitle">Χωρίς ειδοποιήσεις για όσα έχουν χειριστεί</string>
+    <string name="settings_exclusions_title">Εξαιρέσεις services</string>
+    <string name="settings_exclusions_none">Καμία</string>
+    <string name="settings_regex_invalid">Μη έγκυρο regex</string>
+
+    <string name="settings_group_polling">Polling</string>
+    <string name="settings_poll_frequency_title">Συχνότητα ελέγχου</string>
+    <string name="settings_poll_foreground_subtitle">Foreground service · σταθερά στο παρασκήνιο</string>
+    <string name="settings_poll_eco_subtitle">Εξοικονόμηση μπαταρίας (WorkManager)</string>
+    <string name="settings_option_eco">15\' eco</string>
+
+    <string name="settings_group_language">Γλώσσα</string>
+    <string name="settings_app_language">Γλώσσα εφαρμογής</string>
+    <string name="settings_language_system">Σύστημα</string>
+
+    <string name="settings_group_security">Ασφάλεια &amp; Backup</string>
+    <string name="settings_app_lock_title">Κλείδωμα εφαρμογής</string>
+    <string name="settings_app_lock_subtitle">Δακτυλικό ή PIN συσκευής στο άνοιγμα</string>
+    <string name="settings_push_relay_title">Push relay (ntfy / webhook)</string>
+    <string name="settings_disabled">Απενεργοποιημένο</string>
+    <string name="settings_backup_title">Backup ρυθμίσεων</string>
+    <string name="settings_backup_subtitle">JSON · credentials μόνο κρυπτογραφημένα</string>
+    <string name="settings_export">Εξαγωγή</string>
+    <string name="settings_import">Εισαγωγή</string>
+
+    <plurals name="settings_footer_masters">
+        <item quantity="one">Nagstamon Mobile · Icinga2 API :5665 · %d master</item>
+        <item quantity="other">Nagstamon Mobile · Icinga2 API :5665 · %d masters</item>
+    </plurals>
+
+    <string name="settings_summary">Ειδοποιήσεις: %1$s · poll %2$s · min %3$d\'</string>
+    <string name="settings_summary_critical">Critical</string>
+    <string name="settings_summary_warning">Warning</string>
+    <string name="settings_summary_unknown">Unknown</string>
+    <string name="settings_summary_none">καμία</string>
+
+    <string name="settings_unsaved_changes">Μη αποθηκευμένες αλλαγές</string>
+    <string name="settings_active">Ενεργό</string>
+    <string name="settings_save">Αποθήκευση</string>
+
+    <string name="settings_field_host">Host</string>
+    <string name="settings_field_port">Θύρα</string>
+    <string name="settings_field_web_url">IcingaWeb2 URL</string>
+    <string name="settings_field_api_username">Όνομα χρήστη API</string>
+    <string name="settings_field_api_password">Κωδικός API</string>
+    <string name="settings_field_tls_pin">TLS SHA-256 pin</string>
+    <string name="settings_master_critical_down">Critical &amp; Down</string>
+    <string name="settings_for_this_master">Για αυτόν τον master</string>
+    <string name="settings_fetch_cert">Λήψη cert</string>
+    <string name="settings_test_connection">Test σύνδεσης</string>
+
+    <string name="settings_cert_changed_title">Το certificate άλλαξε!</string>
+    <string name="settings_cert_confirm_title">Επιβεβαίωση certificate</string>
+    <string name="settings_cert_sent_by">SHA-256 του certificate που έστειλε το %1$s:</string>
+    <string name="settings_cert_differs_warning">Διαφέρει από το pin που είναι αποθηκευμένο. Αν δεν άλλαξες εσύ το certificate, μπορεί κάποιος να παρεμβάλλεται στη σύνδεση.</string>
+    <string name="settings_cert_matches_stored">Ίδιο με το αποθηκευμένο pin.</string>
+    <string name="settings_cert_compare_hint">Σύγκρινέ το στον master με:\nopenssl x509 -noout -fingerprint -sha256 -in /var/lib/icinga2/certs/%1$s.crt</string>
+    <string name="settings_cert_matches_pin">Ταιριάζει — pin</string>
+    <string name="settings_cancel">Άκυρο</string>
+
+    <string name="settings_backup_export_title">Κρυπτογράφηση backup</string>
+    <string name="settings_backup_export_message">Οι κωδικοί API κρυπτογραφούνται (AES-256) με αυτόν τον κωδικό. Χωρίς κωδικό, το αρχείο δεν περιέχει credentials.</string>
+    <string name="settings_backup_import_title">Κωδικός backup</string>
+    <string name="settings_backup_import_message">Το αρχείο έχει κρυπτογραφημένα credentials.</string>
+    <string name="settings_password">Κωδικός</string>
+    <string name="settings_password_confirm">Επιβεβαίωση</string>
+    <string name="settings_password_too_short">Τουλάχιστον 8 χαρακτήρες</string>
+    <string name="settings_password_mismatch">Οι κωδικοί δεν ταιριάζουν</string>
+    <string name="settings_password_empty_hint">Κενό = export χωρίς credentials</string>
+</resources>

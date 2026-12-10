@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_credentials_required_title">API Credentials Required</string>
+    <string name="monitor_credentials_required_body">Tap to configure Icinga2 :5665 login in Settings</string>
+    <string name="monitor_search_placeholder">Search host, service, or output…</string>
+    <string name="monitor_filter_show_unhandled">Show: Unhandled</string>
+    <string name="monitor_filter_show_ack_dt_only">Show: only Ack/DT (%1$d)</string>
+    <string name="monitor_filter_show_all">Show: All</string>
+    <string name="monitor_filter_hard_only">HARD only</string>
+    <string name="monitor_filter_hide_muted">Hide Muted (%1$d)</string>
+    <string name="monitor_filter_reset">Reset filters</string>
+    <string name="monitor_filter_clear">Clear filters</string>
+    <string name="monitor_empty_no_results">No results for these filters</string>
+    <string name="monitor_empty_no_unhandled">No matching unhandled problems.</string>
+    <string name="monitor_tag_ack">ACK</string>
+    <string name="monitor_tag_downtime">DOWNTIME</string>
+    <string name="monitor_tag_dt">DT</string>
+    <string name="monitor_tag_muted">MUTED</string>
+    <string name="monitor_detail_master">Master</string>
+    <string name="monitor_detail_duration">Duration</string>
+    <string name="monitor_action_ack">ACK</string>
+    <string name="monitor_action_downtime_1h">DT 1h</string>
+    <string name="monitor_action_recheck">Recheck</string>
+    <string name="monitor_action_unmute">Unmute Alerts</string>
+    <string name="monitor_action_mute_1h">Mute 1h</string>
+    <string name="monitor_action_mute_4h">Mute 4h</string>
+    <string name="monitor_action_mute_24h">Mute 24h</string>
+    <string name="monitor_action_open_icingaweb2">Open in IcingaWeb2</string>
+    <string name="monitor_header_live_telemetry">LIVE TELEMETRY</string>
+    <string name="monitor_header_synced_at">Synced at %1$s</string>
+    <string name="monitor_header_ready">Ready</string>
+    <string name="monitor_cd_polling">Polling</string>
+    <string name="monitor_cd_quick_mute_4h">Quick mute 4h</string>
+    <string name="monitor_countdown_seconds">%1$ds</string>
+    <string name="monitor_hero_critical_label">CRITICAL</string>
+    <plurals name="monitor_hero_critical_alerts">
+        <item quantity="one">%1$d Critical Alert</item>
+        <item quantity="other">%1$d Critical Alerts</item>
+    </plurals>
+    <string name="monitor_hero_all_healthy">All masters are healthy</string>
+    <string name="monitor_hero_warn_unkn_summary">%1$d warn · %2$d unkn (HARD)</string>
+    <string name="monitor_master_latency">%1$s · %2$dms</string>
+    <string name="monitor_master_error">ERR: %1$s</string>
+    <string name="monitor_master_unreachable">unreachable</string>
+    <string name="monitor_summary_ack_dt_only">only Ack/Downtime</string>
+    <string name="monitor_summary_all">all</string>
+    <string name="monitor_summary_only_severity">only %1$s</string>
+    <string name="monitor_summary_master">master: %1$s</string>
+    <string name="monitor_summary_search">search: \"%1$s\"</string>
+    <string name="monitor_summary_active_filters">Active filters: %1$s</string>
+    <string name="monitor_duration_days_hours">%1$dd %2$dh</string>
+    <string name="monitor_duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="monitor_duration_minutes">%1$dm</string>
+    <string name="monitor_duration_seconds">%1$ds</string>
+    <plurals name="monitor_empty_all_clear">
+        <item quantity="one">All clear on %1$d master</item>
+        <item quantity="other">All clear across %1$d masters</item>
+    </plurals>
+    <plurals name="monitor_header_polling">
+        <item quantity="one">Polling %1$d master…</item>
+        <item quantity="other">Polling %1$d masters…</item>
+    </plurals>
+</resources>

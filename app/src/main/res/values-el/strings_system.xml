@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_ch_fg_name">Παρακολούθηση στο παρασκήνιο</string>
+    <string name="notif_ch_fg_desc">Μόνιμη κατάσταση της υπηρεσίας polling του Icinga2</string>
+    <string name="notif_ch_crit_name">Critical &amp; Host Down</string>
+    <string name="notif_ch_crit_desc">Ειδοποιήσεις για CRITICAL services και DOWN hosts</string>
+    <string name="notif_ch_warn_name">Προειδοποιήσεις</string>
+    <string name="notif_ch_warn_desc">Ειδοποιήσεις για WARNING services (ενεργοποίηση στις Ρυθμίσεις)</string>
+    <string name="notif_ch_unkn_name">Άγνωστες καταστάσεις</string>
+    <string name="notif_ch_unkn_desc">Ειδοποιήσεις για UNKNOWN services (ενεργοποίηση στις Ρυθμίσεις)</string>
+
+    <string name="notif_fg_title_default">Nagstamon ενεργό</string>
+    <plurals name="notif_more_count">
+        <item quantity="one">+%d ακόμη</item>
+        <item quantity="other">+%d ακόμη</item>
+    </plurals>
+    <plurals name="notif_new_alerts">
+        <item quantity="one">%d νέο alert</item>
+        <item quantity="other">%d νέα alerts</item>
+    </plurals>
+    <string name="notif_action_ack">ACK</string>
+    <string name="notif_action_mute_1h">Σίγαση 1ω</string>
+    <string name="notif_master_unreachable_title">MASTER ΜΗ ΠΡΟΣΒΑΣΙΜΟΣ · %1$s</string>
+    <string name="notif_ack_failed_title">ACK απέτυχε · %1$s</string>
+    <string name="notif_unknown_error">Άγνωστο σφάλμα</string>
+
+    <plurals name="fg_connecting_masters">
+        <item quantity="one">Σύνδεση σε %d master…</item>
+        <item quantity="other">Σύνδεση σε %d masters…</item>
+    </plurals>
+    <string name="fg_master_offline">⚠ Master εκτός σύνδεσης: %1$s</string>
+    <string name="fg_critical_count">🔴 %1$d Critical</string>
+    <string name="fg_critical_none">🟢 0 Critical</string>
+    <string name="fg_warn_count">🟠 %1$d warn</string>
+    <string name="fg_unkn_count">🟣 %1$d unkn</string>
+
+    <string name="event_master_restored">Η σύνδεση με τον master αποκαταστάθηκε (%1$dms)</string>
+    <string name="event_master_unreachable">Μη προσβάσιμος</string>
+    <string name="event_connection_failed">Αποτυχία σύνδεσης</string>
+    <string name="event_recovered_after">Αποκαταστάθηκε μετά από %1$d′</string>
+    <string name="event_recovered">Αποκαταστάθηκε</string>
+    <string name="event_escalated_prefix">[ΚΛΙΜΑΚΩΣΗ &gt;%1$dλ]</string>
+
+    <string name="backup_wrong_password">Λάθος κωδικός backup</string>
+
+    <string name="widget_synced">Συγχρ. %1$s</string>
+    <string name="widget_synced_placeholder">Συγχρ. --:--</string>
+    <string name="widget_tap_to_sync">Πατήστε για συγχρονισμό</string>
+    <string name="widget_master_1">master 1</string>
+    <string name="widget_master_2">master 2</string>
+</resources>

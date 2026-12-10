@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MainActivity -->
+    <string name="main_lock_setup_first">Set up a screen lock or fingerprint on the device first</string>
+    <string name="main_biometric_title">Unlock Nagstamon</string>
+    <string name="main_biometric_subtitle">Fingerprint or device PIN</string>
+    <string name="main_cancel">Cancel</string>
+    <string name="main_locked_title">Nagstamon Locked</string>
+    <string name="main_lock_unavailable">The device no longer has a screen lock or fingerprint.\nSet one up to unlock.</string>
+    <string name="main_security_settings">Security settings</string>
+    <string name="main_unlock">Unlock</string>
+    <string name="main_tab_monitor">Monitor</string>
+    <string name="main_tab_events">Events</string>
+    <string name="main_tab_settings">Settings</string>
+
+    <!-- EventsScreen -->
+    <string name="events_filter_all">All</string>
+    <string name="events_filter_problems">Problems</string>
+    <string name="events_filter_recovered">Recoveries</string>
+    <string name="events_filter_masters">Masters</string>
+    <string name="events_clear_title">Clear history?</string>
+    <plurals name="events_clear_message">
+        <item quantity="one">%d event will be deleted from the phone.</item>
+        <item quantity="other">%d events will be deleted from the phone.</item>
+    </plurals>
+    <string name="events_delete">Delete</string>
+    <string name="events_cancel">Cancel</string>
+    <string name="events_header_kicker">ACTIVITY · LATEST %d</string>
+    <string name="events_title">Events</string>
+    <string name="events_last">Last: %s</string>
+    <string name="events_clear_cd">Clear</string>
+    <string name="events_empty_title">No events</string>
+    <string name="events_empty_body">New problems, recoveries and master outages will appear here.</string>
+    <string name="events_today">Today</string>
+    <string name="events_yesterday">Yesterday</string>
+    <string name="events_just_now">just now</string>
+    <string name="events_ago_minutes">%d\' ago</string>
+    <string name="events_ago_hours_minutes">%1$dh %2$d\' ago</string>
+    <string name="events_dur_seconds">%ds</string>
+    <string name="events_dur_minutes">%d\'</string>
+    <string name="events_dur_hours_minutes">%1$dh %2$d\'</string>
+    <string name="events_dur_days_hours">%1$dd %2$dh</string>
+    <string name="events_verb_recovered">Recovered</string>
+    <string name="events_verb_master_offline">Master offline</string>
+    <string name="events_verb_master_online">Master online</string>
+    <string name="events_tap_for_list">" · tap for list"</string>
+    <string name="events_recovered_after">" · recovered after %s"</string>
+    <string name="events_recovered">" · recovered"</string>
+    <string name="events_was_down_for">" · was offline %s"</string>
+
+    <!-- MonitorViewModel -->
+    <string name="vm_ack_filter_unhandled">Unhandled</string>
+    <string name="vm_ack_filter_all">All</string>
+    <string name="vm_ack_filter_ack_dt">Ack / DT</string>
+    <string name="vm_keystore_unavailable">Keystore is not working: credentials are kept only until the app closes</string>
+    <string name="vm_problem_already_recovered">The problem has already recovered</string>
+    <string name="vm_ack_ok">Acknowledged %s</string>
+    <string name="vm_ack_failed">ACK failed: %s</string>
+    <string name="vm_downtime_ok">Downtime %1$dm set on %2$s</string>
+    <string name="vm_downtime_failed">Downtime failed: %s</string>
+    <string name="vm_recheck_ok">Recheck triggered for %s</string>
+    <string name="vm_recheck_failed">Recheck failed: %s</string>
+    <string name="vm_backup_restored">Backup restored</string>
+    <string name="vm_restore_failed">Restore failed: %s</string>
+    <!-- Test results: SettingsScreen colours by prefix "OK"/"Cert fetched" and suffix "…"; keep them in every language. -->
+    <string name="vm_test_testing">Testing…</string>
+    <string name="vm_test_ok">OK · %dms</string>
+    <string name="vm_test_err">ERR: %s</string>
+    <string name="vm_test_failed">failed</string>
+    <string name="vm_cert_fetching">Fetching cert…</string>
+    <string name="vm_cert_fetched">Cert fetched — confirm, then save</string>
+    <string name="vm_cert_err">Cert ERR: %s</string>
+    <string name="vm_test_notification_output">CRITICAL - Test alert from Nagstamon Mobile Settings</string>
+</resources>

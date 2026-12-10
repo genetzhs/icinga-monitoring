@@ -144,7 +144,10 @@ class SettingsStore(context: Context) {
         val creds: Map<String, MasterCredentials> = when {
             bundle.encryptedCredentials != null -> {
                 val plain = runCatching { BackupCrypto.decrypt(bundle.encryptedCredentials, password) }
-                    .getOrElse { throw IllegalArgumentException("Λάθος κωδικός backup") }
+                    .getOrElse { throw IllegalArgumentException(
+                        io.github.genetzhs.icingamonitor.LocaleHelper.localized(appContext)
+                            .getString(io.github.genetzhs.icingamonitor.R.string.backup_wrong_password)
+                    ) }
                 json.decodeFromString(plain)
             }
             else -> bundle.credentials // legacy v1 files

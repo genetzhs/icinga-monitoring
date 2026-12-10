@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_eyebrow">CONFIGURATION</string>
+    <string name="settings_title">Settings</string>
+
+    <string name="settings_group_masters">Icinga2 Masters</string>
+    <string name="settings_master_missing_credentials">Missing credentials — tap to set up</string>
+    <string name="settings_master_waiting_poll">%1$s · waiting for poll</string>
+    <string name="settings_master_reachable">%1$s · %2$d ms · TLS pinned</string>
+    <string name="settings_master_unreachable">Unreachable</string>
+
+    <string name="settings_group_notifications">Notifications</string>
+    <string name="settings_notify_critical_title">Critical &amp; Host Down</string>
+    <string name="settings_notify_critical_subtitle">High priority, always with sound</string>
+    <string name="settings_notify_warning_title">Warnings</string>
+    <string name="settings_notify_warning_subtitle">Notify on HARD WARNING</string>
+    <string name="settings_notify_unknown_title">Unknown</string>
+    <string name="settings_notify_unknown_subtitle">Notify on HARD UNKNOWN</string>
+    <string name="settings_quiet_hours_title">Quiet hours</string>
+    <string name="settings_quiet_hours_subtitle">23:00–07:00 mutes Warning/Unknown · Critical still alerts</string>
+    <string name="settings_critical_sound_title">Critical sound &amp; vibration</string>
+    <string name="settings_critical_sound_subtitle">Open Android channel settings</string>
+    <string name="settings_test_notification_title">Test notification</string>
+    <string name="settings_test_notification_subtitle">Sends a sample CRITICAL now</string>
+    <string name="settings_send">Send</string>
+
+    <string name="settings_group_noise">Noise control</string>
+    <string name="settings_min_duration_title">Min. HARD duration</string>
+    <string name="settings_min_duration_subtitle">Ignore short blips (e.g. ping4)</string>
+    <string name="settings_confirmation_title">Confirmation</string>
+    <string name="settings_confirmation_subtitle">Consecutive polls before notifying</string>
+    <plurals name="settings_polls_count">
+        <item quantity="one">%d poll</item>
+        <item quantity="other">%d polls</item>
+    </plurals>
+    <string name="settings_reminder_title">Reminder</string>
+    <string name="settings_reminder_subtitle">One repeat if it stays CRITICAL unhandled</string>
+    <string name="settings_option_off">Off</string>
+    <string name="settings_option_1h">1h</string>
+    <string name="settings_ignore_flapping_title">Ignore flapping</string>
+    <string name="settings_ignore_flapping_subtitle">No notifications while Icinga sees flapping</string>
+    <string name="settings_soft_states_title">Include SOFT states</string>
+    <string name="settings_soft_states_subtitle">Notify before max_check_attempts</string>
+    <string name="settings_ignore_ack_title">Ignore ACK &amp; Downtime</string>
+    <string name="settings_ignore_ack_subtitle">No notifications for handled problems</string>
+    <string name="settings_exclusions_title">Service exclusions</string>
+    <string name="settings_exclusions_none">None</string>
+    <string name="settings_regex_invalid">Invalid regex</string>
+
+    <string name="settings_group_polling">Polling</string>
+    <string name="settings_poll_frequency_title">Check frequency</string>
+    <string name="settings_poll_foreground_subtitle">Foreground service · reliable in background</string>
+    <string name="settings_poll_eco_subtitle">Battery saver (WorkManager)</string>
+    <string name="settings_option_eco">15\' eco</string>
+
+    <string name="settings_group_language">Language</string>
+    <string name="settings_app_language">App language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_english" translatable="false">English</string>
+    <string name="settings_language_greek" translatable="false">Ελληνικά</string>
+
+    <string name="settings_group_security">Security &amp; Backup</string>
+    <string name="settings_app_lock_title">App lock</string>
+    <string name="settings_app_lock_subtitle">Fingerprint or device PIN on open</string>
+    <string name="settings_push_relay_title">Push relay (ntfy / webhook)</string>
+    <string name="settings_disabled">Disabled</string>
+    <string name="settings_backup_title">Settings backup</string>
+    <string name="settings_backup_subtitle">JSON · credentials only when encrypted</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import</string>
+
+    <plurals name="settings_footer_masters">
+        <item quantity="one">Nagstamon Mobile · Icinga2 API :5665 · %d master</item>
+        <item quantity="other">Nagstamon Mobile · Icinga2 API :5665 · %d masters</item>
+    </plurals>
+
+    <string name="settings_summary">Notifications: %1$s · poll %2$s · min %3$d\'</string>
+    <string name="settings_summary_critical">Critical</string>
+    <string name="settings_summary_warning">Warning</string>
+    <string name="settings_summary_unknown">Unknown</string>
+    <string name="settings_summary_none">none</string>
+
+    <string name="settings_unsaved_changes">Unsaved changes</string>
+    <string name="settings_active">Active</string>
+    <string name="settings_save">Save</string>
+
+    <string name="settings_field_host">Host</string>
+    <string name="settings_field_port">Port</string>
+    <string name="settings_field_web_url">IcingaWeb2 URL</string>
+    <string name="settings_field_api_username">API username</string>
+    <string name="settings_field_api_password">API password</string>
+    <string name="settings_field_tls_pin">TLS SHA-256 pin</string>
+    <string name="settings_master_critical_down">Critical &amp; Down</string>
+    <string name="settings_for_this_master">For this master</string>
+    <string name="settings_fetch_cert">Fetch cert</string>
+    <string name="settings_test_connection">Test connection</string>
+
+    <string name="settings_cert_changed_title">The certificate has changed!</string>
+    <string name="settings_cert_confirm_title">Confirm certificate</string>
+    <string name="settings_cert_sent_by">SHA-256 of the certificate sent by %1$s:</string>
+    <string name="settings_cert_differs_warning">It differs from the stored pin. If you did not change the certificate yourself, someone may be intercepting the connection.</string>
+    <string name="settings_cert_matches_stored">Matches the stored pin.</string>
+    <string name="settings_cert_compare_hint">Compare it on the master with:\nopenssl x509 -noout -fingerprint -sha256 -in /var/lib/icinga2/certs/%1$s.crt</string>
+    <string name="settings_cert_matches_pin">It matches — pin</string>
+    <string name="settings_cancel">Cancel</string>
+
+    <string name="settings_backup_export_title">Encrypt backup</string>
+    <string name="settings_backup_export_message">API passwords are encrypted (AES-256) with this password. Without a password, the file contains no credentials.</string>
+    <string name="settings_backup_import_title">Backup password</string>
+    <string name="settings_backup_import_message">The file contains encrypted credentials.</string>
+    <string name="settings_password">Password</string>
+    <string name="settings_password_confirm">Confirm</string>
+    <string name="settings_password_too_short">At least 8 characters</string>
+    <string name="settings_password_mismatch">Passwords do not match</string>
+    <string name="settings_password_empty_hint">Empty = export without credentials</string>
+</resources>

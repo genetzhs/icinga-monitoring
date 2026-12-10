@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import io.github.genetzhs.icingamonitor.LocaleHelper
 import io.github.genetzhs.icingamonitor.MainActivity
 import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.IcingaProblem
@@ -23,47 +24,51 @@ class AlertNotifier(private val context: Context) {
         ensureChannels()
     }
 
+    /** Resources in the user's chosen in-app language (the app context keeps its startup locale). */
+    private fun loc(): Context = LocaleHelper.localized(context)
+
     private fun ensureChannels() {
+        val res = loc()
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         val fgChannel = NotificationChannel(
             CH_FOREGROUND,
-            "Background Monitor",
+            res.getString(R.string.notif_ch_fg_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Persistent status for Icinga2 polling service"
+            description = res.getString(R.string.notif_ch_fg_desc)
             setShowBadge(false)
         }
 
         val critChannel = NotificationChannel(
             CH_CRITICAL,
-            "Critical & Host Down",
+            res.getString(R.string.notif_ch_crit_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Alerts for CRITICAL services and DOWN hosts"
+            description = res.getString(R.string.notif_ch_crit_desc)
             enableVibration(true)
         }
 
         val warnChannel = NotificationChannel(
             CH_WARNING,
-            "Warnings",
+            res.getString(R.string.notif_ch_warn_name),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Alerts for WARNING services (enable in Settings)"
+            description = res.getString(R.string.notif_ch_warn_desc)
         }
 
         val unknChannel = NotificationChannel(
             CH_UNKNOWN,
-            "Unknown States",
+            res.getString(R.string.notif_ch_unkn_name),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Alerts for UNKNOWN services (enable in Settings)"
+            description = res.getString(R.string.notif_ch_unkn_desc)
         }
 
         nm.createNotificationChannels(listOf(fgChannel, critChannel, warnChannel, unknChannel))
     }
 
-    fun buildForegroundNotification(summary: String, title: String = "Nagstamon Active"): Notification {
+    fun buildForegroundNotification(summary: String, title: String? = null): Notification {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -74,7 +79,7 @@ class AlertNotifier(private val context: Context) {
 
         return NotificationCompat.Builder(context, CH_FOREGROUND)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(title)
+            .setContentTitle(title ?: loc().getString(R.string.notif_fg_title_default))
             .setContentText(summary)
             .setStyle(NotificationCompat.BigTextStyle().bigText(summary))
             .setOngoing(true)
@@ -100,16 +105,20 @@ class AlertNotifier(private val context: Context) {
         if (problems.size < 2) return
 
         val anyCrit = problems.any { it.severity == Severity.CRITICAL || it.severity == Severity.DOWN }
+        val res = loc()
+        val newAlerts = res.resources.getQuantityString(R.plurals.notif_new_alerts, problems.size, problems.size)
         val inbox = NotificationCompat.InboxStyle()
         problems.take(6).forEach { p ->
             inbox.addLine("${severityEmoji(p.severity)} ${p.hostName} — ${p.serviceName}")
         }
-        if (problems.size > 6) inbox.addLine("+${problems.size - 6} ακόμη")
-        inbox.setSummaryText("${problems.size} νέα alerts")
+        if (problems.size > 6) inbox.addLine(
+            res.resources.getQuantityString(R.plurals.notif_more_count, problems.size - 6, problems.size - 6)
+        )
+        inbox.setSummaryText(newAlerts)
 
         val summary = NotificationCompat.Builder(context, if (anyCrit) CH_CRITICAL else CH_WARNING)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("${problems.size} νέα alerts")
+            .setContentTitle(newAlerts)
             .setContentText(problems.joinToString(", ") { it.hostName }.take(120))
             .setStyle(inbox)
             .setGroup(GROUP_ALERTS)
@@ -144,6 +153,7 @@ class AlertNotifier(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val res = loc()
         val notifId = problem.key.hashCode()
         fun actionIntent(action: String, requestOffset: Int): PendingIntent = PendingIntent.getBroadcast(
             context,
@@ -187,8 +197,8 @@ class AlertNotifier(private val context: Context) {
             )
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pi)
-            .addAction(0, "ACK", actionIntent(NotificationActionReceiver.ACTION_ACK, 1))
-            .addAction(0, "Mute 1h", actionIntent(NotificationActionReceiver.ACTION_MUTE_1H, 2))
+            .addAction(0, res.getString(R.string.notif_action_ack), actionIntent(NotificationActionReceiver.ACTION_ACK, 1))
+            .addAction(0, res.getString(R.string.notif_action_mute_1h), actionIntent(NotificationActionReceiver.ACTION_MUTE_1H, 2))
             .build()
 
         NotificationManagerCompat.from(context).notify(notifId, notif)
@@ -221,7 +231,7 @@ class AlertNotifier(private val context: Context) {
         )
         val notif = NotificationCompat.Builder(context, CH_CRITICAL)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("MASTER UNREACHABLE · $masterHost")
+            .setContentTitle(loc().getString(R.string.notif_master_unreachable_title, masterHost))
             .setContentText(error)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

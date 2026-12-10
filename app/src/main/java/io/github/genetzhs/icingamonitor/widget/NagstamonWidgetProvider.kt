@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.widget.RemoteViews
+import io.github.genetzhs.icingamonitor.LocaleHelper
 import io.github.genetzhs.icingamonitor.MainActivity
 import io.github.genetzhs.icingamonitor.NagstamonApp
 import io.github.genetzhs.icingamonitor.R
@@ -45,10 +46,14 @@ class NagstamonWidgetProvider : AppWidgetProvider() {
                 Triple(R.id.widget_count_2, R.id.widget_label_2, masters.getOrNull(1))
             )
 
+            val res = LocaleHelper.localized(context)
             val syncStr = if (snap.lastPollEpochSec > 0L) {
-                "Synced " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snap.lastPollEpochSec * 1000L))
+                res.getString(
+                    R.string.widget_synced,
+                    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snap.lastPollEpochSec * 1000L))
+                )
             } else {
-                "Tap to sync"
+                res.getString(R.string.widget_tap_to_sync)
             }
 
             val pi = PendingIntent.getActivity(

@@ -4,7 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
+import io.github.genetzhs.icingamonitor.LocaleHelper
 import io.github.genetzhs.icingamonitor.NagstamonApp
+import io.github.genetzhs.icingamonitor.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,9 +41,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             if (res.isSuccess) {
                                 NotificationManagerCompat.from(app).cancel(notifId)
                             } else {
+                                val loc = LocaleHelper.localized(app)
                                 notifier.notifyActionFailed(
-                                    "ACK απέτυχε · ${problem.hostName}",
-                                    res.exceptionOrNull()?.message ?: "Unknown error"
+                                    loc.getString(R.string.notif_ack_failed_title, problem.hostName),
+                                    res.exceptionOrNull()?.message ?: loc.getString(R.string.notif_unknown_error)
                                 )
                             }
                         }

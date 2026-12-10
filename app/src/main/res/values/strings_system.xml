@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Nagstamon</string>
+
+    <!-- Notification channels -->
+    <string name="notif_ch_fg_name">Background Monitor</string>
+    <string name="notif_ch_fg_desc">Persistent status for Icinga2 polling service</string>
+    <string name="notif_ch_crit_name">Critical &amp; Host Down</string>
+    <string name="notif_ch_crit_desc">Alerts for CRITICAL services and DOWN hosts</string>
+    <string name="notif_ch_warn_name">Warnings</string>
+    <string name="notif_ch_warn_desc">Alerts for WARNING services (enable in Settings)</string>
+    <string name="notif_ch_unkn_name">Unknown States</string>
+    <string name="notif_ch_unkn_desc">Alerts for UNKNOWN services (enable in Settings)</string>
+
+    <!-- Notifications -->
+    <string name="notif_fg_title_default">Nagstamon Active</string>
+    <plurals name="notif_more_count">
+        <item quantity="one">+%d more</item>
+        <item quantity="other">+%d more</item>
+    </plurals>
+    <plurals name="notif_new_alerts">
+        <item quantity="one">%d new alert</item>
+        <item quantity="other">%d new alerts</item>
+    </plurals>
+    <string name="notif_action_ack">ACK</string>
+    <string name="notif_action_mute_1h">Mute 1h</string>
+    <string name="notif_master_unreachable_title">MASTER UNREACHABLE · %1$s</string>
+    <string name="notif_ack_failed_title">ACK failed · %1$s</string>
+    <string name="notif_unknown_error">Unknown error</string>
+
+    <!-- Foreground status notification -->
+    <plurals name="fg_connecting_masters">
+        <item quantity="one">Connecting to %d master…</item>
+        <item quantity="other">Connecting to %d masters…</item>
+    </plurals>
+    <string name="fg_master_offline">⚠ Master offline: %1$s</string>
+    <string name="fg_critical_count">🔴 %1$d Critical</string>
+    <string name="fg_critical_none">🟢 0 Critical</string>
+    <string name="fg_warn_count">🟠 %1$d warn</string>
+    <string name="fg_unkn_count">🟣 %1$d unkn</string>
+
+    <!-- History events / push relay -->
+    <string name="event_master_restored">Master connectivity restored (%1$dms)</string>
+    <string name="event_master_unreachable">Unreachable</string>
+    <string name="event_connection_failed">Connection failed</string>
+    <string name="event_recovered_after">Recovered after %1$d′</string>
+    <string name="event_recovered">Recovered</string>
+    <string name="event_escalated_prefix">[ESCALATED &gt;%1$dm]</string>
+
+    <!-- Backup -->
+    <string name="backup_wrong_password">Wrong backup password</string>
+
+    <!-- Widget -->
+    <string name="widget_title" translatable="false">NAGSTAMON</string>
+    <string name="widget_synced">Synced %1$s</string>
+    <string name="widget_synced_placeholder">Synced --:--</string>
+    <string name="widget_tap_to_sync">Tap to sync</string>
+    <string name="widget_master_1">master 1</string>
+    <string name="widget_master_2">master 2</string>
+</resources>

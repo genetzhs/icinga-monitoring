@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.content.ContextCompat
+import io.github.genetzhs.icingamonitor.LocaleHelper
 import io.github.genetzhs.icingamonitor.NagstamonApp
+import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.Severity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,9 +29,13 @@ class MonitorForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         notifier = AlertNotifier(this)
+        val masterCount = (application as NagstamonApp).settingsStore.masters.value.size
         startForeground(
             AlertNotifier.FG_NOTIF_ID,
-            notifier.buildForegroundNotification("Connecting to 2 masters…")
+            notifier.buildForegroundNotification(
+                LocaleHelper.localized(this).resources
+                    .getQuantityString(R.plurals.fg_connecting_masters, masterCount, masterCount)
+            )
         )
     }
 
@@ -64,15 +70,22 @@ class MonitorForegroundService : Service() {
                     val unknCount = active.count { it.severity == Severity.UNKNOWN }
                     val down = snap.masterStatuses.values.filter { !it.isReachable }
 
+                    val res = LocaleHelper.localized(this@MonitorForegroundService)
                     val title = when {
-                        down.isNotEmpty() -> "⚠ Master offline: " + down.joinToString { it.masterHost.substringBefore('.') }
-                        crit.isNotEmpty() -> "🔴 ${crit.size} Critical"
-                        else -> "🟢 0 Critical"
-                    } + " · 🟠 $warnCount warn" + (if (unknCount > 0) " · 🟣 $unknCount unkn" else "")
+                        down.isNotEmpty() -> res.getString(
+                            R.string.fg_master_offline,
+                            down.joinToString { it.masterHost.substringBefore('.') }
+                        )
+                        crit.isNotEmpty() -> res.getString(R.string.fg_critical_count, crit.size)
+                        else -> res.getString(R.string.fg_critical_none)
+                    } + " · " + res.getString(R.string.fg_warn_count, warnCount) +
+                        (if (unknCount > 0) " · " + res.getString(R.string.fg_unkn_count, unknCount) else "")
 
                     val critLine = if (crit.isNotEmpty()) {
                         crit.take(3).joinToString("\n") { "• ${it.hostName} — ${it.serviceName}" } +
-                            (if (crit.size > 3) "\n+${crit.size - 3} ακόμη" else "") + "\n"
+                            (if (crit.size > 3) "\n" + res.resources.getQuantityString(
+                                R.plurals.notif_more_count, crit.size - 3, crit.size - 3
+                            ) else "") + "\n"
                     } else ""
                     val mastersLine = snap.masterStatuses.values.joinToString(" · ") {
                         val n = it.masterHost.substringBefore('.')

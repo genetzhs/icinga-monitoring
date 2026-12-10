@@ -74,12 +74,15 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.AlertSettings
 import io.github.genetzhs.icingamonitor.domain.MasterConfig
 import io.github.genetzhs.icingamonitor.domain.MasterCredentials
@@ -133,8 +136,8 @@ fun SettingsScreen(
 
     if (showExportDialog) {
         BackupPasswordDialog(
-            title = "Κρυπτογράφηση backup",
-            message = "Οι κωδικοί API κρυπτογραφούνται (AES-256) με αυτόν τον κωδικό. Χωρίς κωδικό, το αρχείο δεν περιέχει credentials.",
+            title = stringResource(R.string.settings_backup_export_title),
+            message = stringResource(R.string.settings_backup_export_message),
             confirm = true,
             onDismiss = { showExportDialog = false },
             onConfirm = { pw ->
@@ -146,8 +149,8 @@ fun SettingsScreen(
     }
     pendingImport?.let { raw ->
         BackupPasswordDialog(
-            title = "Κωδικός backup",
-            message = "Το αρχείο έχει κρυπτογραφημένα credentials.",
+            title = stringResource(R.string.settings_backup_import_title),
+            message = stringResource(R.string.settings_backup_import_message),
             confirm = false,
             onDismiss = { pendingImport = null },
             onConfirm = { pw -> pendingImport = null; onImportBackup(raw, pw) }
@@ -161,8 +164,8 @@ fun SettingsScreen(
     ) {
         item {
             Column(modifier = Modifier.padding(top = 6.dp, start = 2.dp)) {
-                Text("CONFIGURATION", color = CinematicColors.VioletHi, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("Ρυθμίσεις", color = CinematicColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+                Text(stringResource(R.string.settings_eyebrow), color = CinematicColors.VioletHi, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text(stringResource(R.string.settings_title), color = CinematicColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
                 Text(
                     text = summaryLine(cfg),
                     color = CinematicColors.TextMuted,
@@ -173,7 +176,7 @@ fun SettingsScreen(
 
         // ── Masters ─────────────────────────────────────────────
         item {
-            Group("Icinga2 Masters") {
+            Group(stringResource(R.string.settings_group_masters)) {
                 state.masters.forEachIndexed { idx, m ->
                     val st = state.masterStatuses[m.id]
                     val creds = getCredentials(m.id)
@@ -187,10 +190,10 @@ fun SettingsScreen(
                     }
                     val sub = when {
                         state.isDemo -> "demo · ${st?.latencyMs ?: 0} ms · TLS pinned"
-                        creds.username.isBlank() -> "Λείπουν credentials — πάτα για ρύθμιση"
-                        st == null -> "${creds.username} · αναμονή poll"
-                        ok -> "${creds.username} · ${st.latencyMs} ms · TLS pinned"
-                        else -> st.error ?: "Μη διαθέσιμος"
+                        creds.username.isBlank() -> stringResource(R.string.settings_master_missing_credentials)
+                        st == null -> stringResource(R.string.settings_master_waiting_poll, creds.username)
+                        ok -> stringResource(R.string.settings_master_reachable, creds.username, st.latencyMs)
+                        else -> st.error ?: stringResource(R.string.settings_master_unreachable)
                     }
                     SettingRow(
                         icon = Icons.Rounded.Dns,
@@ -211,68 +214,68 @@ fun SettingsScreen(
 
         // ── Notifications ───────────────────────────────────────
         item {
-            Group("Ειδοποιήσεις") {
-                ToggleRow(Icons.Rounded.ErrorOutline, CinematicColors.Crit, "Critical & Host Down", "Υψηλή προτεραιότητα, πάντα με ήχο", cfg.notifyCriticalDown) {
+            Group(stringResource(R.string.settings_group_notifications)) {
+                ToggleRow(Icons.Rounded.ErrorOutline, CinematicColors.Crit, stringResource(R.string.settings_notify_critical_title), stringResource(R.string.settings_notify_critical_subtitle), cfg.notifyCriticalDown) {
                     onUpdateSettings(cfg.copy(notifyCriticalDown = it))
                 }
                 Divider()
-                ToggleRow(Icons.Rounded.WarningAmber, CinematicColors.Warn, "Warnings", "Ειδοποίηση για HARD WARNING", cfg.notifyWarning) {
+                ToggleRow(Icons.Rounded.WarningAmber, CinematicColors.Warn, stringResource(R.string.settings_notify_warning_title), stringResource(R.string.settings_notify_warning_subtitle), cfg.notifyWarning) {
                     onUpdateSettings(cfg.copy(notifyWarning = it))
                 }
                 Divider()
-                ToggleRow(Icons.Rounded.HelpOutline, CinematicColors.Unkn, "Unknown", "Ειδοποίηση για HARD UNKNOWN", cfg.notifyUnknown) {
+                ToggleRow(Icons.Rounded.HelpOutline, CinematicColors.Unkn, stringResource(R.string.settings_notify_unknown_title), stringResource(R.string.settings_notify_unknown_subtitle), cfg.notifyUnknown) {
                     onUpdateSettings(cfg.copy(notifyUnknown = it))
                 }
                 Divider()
-                ToggleRow(Icons.Rounded.Bedtime, CinematicColors.Sky, "Ώρες ησυχίας", "23:00–07:00 σίγαση Warning/Unknown · τα Critical περνούν", cfg.quietHoursEnabled) {
+                ToggleRow(Icons.Rounded.Bedtime, CinematicColors.Sky, stringResource(R.string.settings_quiet_hours_title), stringResource(R.string.settings_quiet_hours_subtitle), cfg.quietHoursEnabled) {
                     onUpdateSettings(cfg.copy(quietHoursEnabled = it))
                 }
                 Divider()
-                SettingRow(Icons.Rounded.MusicNote, CinematicColors.Magenta, "Ήχος & δόνηση Critical", "Άνοιγμα ρυθμίσεων καναλιού Android", onClick = {
+                SettingRow(Icons.Rounded.MusicNote, CinematicColors.Magenta, stringResource(R.string.settings_critical_sound_title), stringResource(R.string.settings_critical_sound_subtitle), onClick = {
                     context.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
                         putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                         putExtra(Settings.EXTRA_CHANNEL_ID, AlertNotifier.CH_CRITICAL)
                     })
                 }) { Chevron() }
                 Divider()
-                SettingRow(Icons.Rounded.NotificationsActive, CinematicColors.VioletHi, "Δοκιμαστική ειδοποίηση", "Στέλνει ένα δείγμα CRITICAL τώρα", onClick = onTestNotification) {
-                    PillButton("Αποστολή", onClick = onTestNotification)
+                SettingRow(Icons.Rounded.NotificationsActive, CinematicColors.VioletHi, stringResource(R.string.settings_test_notification_title), stringResource(R.string.settings_test_notification_subtitle), onClick = onTestNotification) {
+                    PillButton(stringResource(R.string.settings_send), onClick = onTestNotification)
                 }
             }
         }
 
         // ── Noise control ───────────────────────────────────────
         item {
-            Group("Έλεγχος θορύβου") {
-                ChoiceRow(Icons.Rounded.HourglassBottom, CinematicColors.Warn, "Ελάχ. διάρκεια HARD", "Αγνόησε σύντομα blips (π.χ. ping4)",
+            Group(stringResource(R.string.settings_group_noise)) {
+                ChoiceRow(Icons.Rounded.HourglassBottom, CinematicColors.Warn, stringResource(R.string.settings_min_duration_title), stringResource(R.string.settings_min_duration_subtitle),
                     options = listOf(0 to "0'", 5 to "5'", 10 to "10'", 15 to "15'"), selected = cfg.minDurationMinutes) {
                     onUpdateSettings(cfg.copy(minDurationMinutes = it))
                 }
                 Divider()
-                ChoiceRow(Icons.Rounded.Layers, CinematicColors.Sky, "Επιβεβαίωση", "Διαδοχικά polls πριν την ειδοποίηση",
-                    options = listOf(1 to "1 poll", 2 to "2 polls", 3 to "3 polls"), selected = cfg.confirmationPolls) {
+                ChoiceRow(Icons.Rounded.Layers, CinematicColors.Sky, stringResource(R.string.settings_confirmation_title), stringResource(R.string.settings_confirmation_subtitle),
+                    options = listOf(1, 2, 3).map { it to pluralStringResource(R.plurals.settings_polls_count, it, it) }, selected = cfg.confirmationPolls) {
                     onUpdateSettings(cfg.copy(confirmationPolls = it))
                 }
                 Divider()
-                ChoiceRow(Icons.Rounded.Repeat, CinematicColors.Magenta, "Υπενθύμιση", "Μία επανάληψη αν μείνει CRITICAL χωρίς χειρισμό",
-                    options = listOf(0 to "Off", 30 to "30'", 60 to "1h"), selected = cfg.escalationMinutes) {
+                ChoiceRow(Icons.Rounded.Repeat, CinematicColors.Magenta, stringResource(R.string.settings_reminder_title), stringResource(R.string.settings_reminder_subtitle),
+                    options = listOf(0 to stringResource(R.string.settings_option_off), 30 to "30'", 60 to stringResource(R.string.settings_option_1h)), selected = cfg.escalationMinutes) {
                     onUpdateSettings(cfg.copy(escalationMinutes = it))
                 }
                 Divider()
-                ToggleRow(Icons.Rounded.Waves, CinematicColors.Unkn, "Αγνόηση flapping", "Καμία ειδοποίηση όσο το Icinga βλέπει flapping", cfg.ignoreFlapping) {
+                ToggleRow(Icons.Rounded.Waves, CinematicColors.Unkn, stringResource(R.string.settings_ignore_flapping_title), stringResource(R.string.settings_ignore_flapping_subtitle), cfg.ignoreFlapping) {
                     onUpdateSettings(cfg.copy(ignoreFlapping = it))
                 }
                 Divider()
-                ToggleRow(Icons.Rounded.ShowChart, CinematicColors.TextMuted, "Και SOFT states", "Ειδοποίηση πριν το max_check_attempts", cfg.includeSoftStates) {
+                ToggleRow(Icons.Rounded.ShowChart, CinematicColors.TextMuted, stringResource(R.string.settings_soft_states_title), stringResource(R.string.settings_soft_states_subtitle), cfg.includeSoftStates) {
                     onUpdateSettings(cfg.copy(includeSoftStates = it))
                 }
                 Divider()
-                ToggleRow(Icons.Rounded.VerifiedUser, CinematicColors.Mint, "Αγνόηση Ack & Downtime", "Χωρίς ειδοποιήσεις για όσα έχουν χειριστεί", cfg.ignoreAckAndDowntime) {
+                ToggleRow(Icons.Rounded.VerifiedUser, CinematicColors.Mint, stringResource(R.string.settings_ignore_ack_title), stringResource(R.string.settings_ignore_ack_subtitle), cfg.ignoreAckAndDowntime) {
                     onUpdateSettings(cfg.copy(ignoreAckAndDowntime = it))
                 }
                 Divider()
-                SettingRow(Icons.Rounded.FilterAlt, CinematicColors.VioletHi, "Εξαιρέσεις services",
-                    cfg.exclusionRegex.ifBlank { "Καμία" }, subtitleMono = true, onClick = { regexOpen = !regexOpen }) {
+                SettingRow(Icons.Rounded.FilterAlt, CinematicColors.VioletHi, stringResource(R.string.settings_exclusions_title),
+                    cfg.exclusionRegex.ifBlank { stringResource(R.string.settings_exclusions_none) }, subtitleMono = true, onClick = { regexOpen = !regexOpen }) {
                     Chevron(rotated = regexOpen)
                 }
                 AnimatedVisibility(regexOpen, enter = expandVertically(tween(220, easing = EaseOutStrong)) + fadeIn(), exit = shrinkVertically(tween(160)) + fadeOut()) {
@@ -282,7 +285,7 @@ fun SettingsScreen(
                         value = draft,
                         onValueChange = { draft = it },
                         placeholder = "smart|throttl|procs",
-                        error = if (!valid) "Μη έγκυρο regex" else null,
+                        error = if (!valid) stringResource(R.string.settings_regex_invalid) else null,
                         canSave = valid && draft != cfg.exclusionRegex,
                         onSave = { onUpdateSettings(cfg.copy(exclusionRegex = draft.trim())); regexOpen = false }
                     )
@@ -292,11 +295,11 @@ fun SettingsScreen(
 
         // ── Polling ─────────────────────────────────────────────
         item {
-            Group("Polling") {
+            Group(stringResource(R.string.settings_group_polling)) {
                 val selected = if (!cfg.useForegroundService) 15 else cfg.pollIntervalMinutes
-                ChoiceRow(Icons.Rounded.Timer, CinematicColors.Mint, "Συχνότητα ελέγχου",
-                    if (cfg.useForegroundService) "Foreground service · σταθερά στο παρασκήνιο" else "Εξοικονόμηση μπαταρίας (WorkManager)",
-                    options = listOf(1 to "1'", 2 to "2'", 5 to "5'", 15 to "15' eco"), selected = selected) { mins ->
+                ChoiceRow(Icons.Rounded.Timer, CinematicColors.Mint, stringResource(R.string.settings_poll_frequency_title),
+                    if (cfg.useForegroundService) stringResource(R.string.settings_poll_foreground_subtitle) else stringResource(R.string.settings_poll_eco_subtitle),
+                    options = listOf(1 to "1'", 2 to "2'", 5 to "5'", 15 to stringResource(R.string.settings_option_eco)), selected = selected) { mins ->
                     onUpdateSettings(
                         if (mins == 15) cfg.copy(useForegroundService = false, pollIntervalMinutes = 15)
                         else cfg.copy(useForegroundService = true, pollIntervalMinutes = mins)
@@ -307,10 +310,10 @@ fun SettingsScreen(
 
         // ── Language ────────────────────────────────────────────
         item {
-            Group("Γλώσσα / Language") {
+            Group(stringResource(R.string.settings_group_language)) {
                 val langs = listOf("", "en", "el")
-                ChoiceRow(Icons.Rounded.Language, CinematicColors.Sky, "Γλώσσα εφαρμογής / App language", "",
-                    options = listOf(0 to "System", 1 to "English", 2 to "Ελληνικά"),
+                ChoiceRow(Icons.Rounded.Language, CinematicColors.Sky, stringResource(R.string.settings_app_language), "",
+                    options = listOf(0 to stringResource(R.string.settings_language_system), 1 to stringResource(R.string.settings_language_english), 2 to stringResource(R.string.settings_language_greek)),
                     selected = langs.indexOf(cfg.language).coerceAtLeast(0)) { idx ->
                     onUpdateSettings(cfg.copy(language = langs[idx]))
                 }
@@ -319,13 +322,13 @@ fun SettingsScreen(
 
         // ── Security & backup ───────────────────────────────────
         item {
-            Group("Ασφάλεια & Backup") {
-                ToggleRow(Icons.Rounded.Fingerprint, CinematicColors.VioletHi, "Κλείδωμα εφαρμογής", "Δακτυλικό ή PIN συσκευής στο άνοιγμα", cfg.biometricLockEnabled) {
+            Group(stringResource(R.string.settings_group_security)) {
+                ToggleRow(Icons.Rounded.Fingerprint, CinematicColors.VioletHi, stringResource(R.string.settings_app_lock_title), stringResource(R.string.settings_app_lock_subtitle), cfg.biometricLockEnabled) {
                     onUpdateSettings(cfg.copy(biometricLockEnabled = it))
                 }
                 Divider()
-                SettingRow(Icons.Rounded.Send, CinematicColors.Sky, "Push relay (ntfy / webhook)",
-                    cfg.pushRelayUrl.ifBlank { "Απενεργοποιημένο" }, subtitleMono = cfg.pushRelayUrl.isNotBlank(),
+                SettingRow(Icons.Rounded.Send, CinematicColors.Sky, stringResource(R.string.settings_push_relay_title),
+                    cfg.pushRelayUrl.ifBlank { stringResource(R.string.settings_disabled) }, subtitleMono = cfg.pushRelayUrl.isNotBlank(),
                     onClick = { relayOpen = !relayOpen }) { Chevron(rotated = relayOpen) }
                 AnimatedVisibility(relayOpen, enter = expandVertically(tween(220, easing = EaseOutStrong)) + fadeIn(), exit = shrinkVertically(tween(160)) + fadeOut()) {
                     var draft by remember(cfg.pushRelayUrl) { mutableStateOf(cfg.pushRelayUrl) }
@@ -339,17 +342,17 @@ fun SettingsScreen(
                     )
                 }
                 Divider()
-                SettingRow(Icons.Rounded.Backup, CinematicColors.Mint, "Backup ρυθμίσεων", "JSON · credentials μόνο κρυπτογραφημένα") {
-                    PillButton("Export") { showExportDialog = true }
+                SettingRow(Icons.Rounded.Backup, CinematicColors.Mint, stringResource(R.string.settings_backup_title), stringResource(R.string.settings_backup_subtitle)) {
+                    PillButton(stringResource(R.string.settings_export)) { showExportDialog = true }
                     Spacer(Modifier.width(6.dp))
-                    PillButton("Import") { importLauncher.launch(arrayOf("application/json", "*/*")) }
+                    PillButton(stringResource(R.string.settings_import)) { importLauncher.launch(arrayOf("application/json", "*/*")) }
                 }
             }
         }
 
         item {
             Text(
-                text = "Nagstamon Mobile · Icinga2 API :5665 · ${state.masters.size} masters",
+                text = pluralStringResource(R.plurals.settings_footer_masters, state.masters.size, state.masters.size),
                 color = CinematicColors.TextFaint,
                 fontSize = 11.sp,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -372,14 +375,19 @@ fun SettingsScreen(
     }
 }
 
+@Composable
 private fun summaryLine(cfg: AlertSettings): String {
+    val critical = stringResource(R.string.settings_summary_critical)
+    val warning = stringResource(R.string.settings_summary_warning)
+    val unknown = stringResource(R.string.settings_summary_unknown)
+    val none = stringResource(R.string.settings_summary_none)
     val sev = buildList {
-        if (cfg.notifyCriticalDown) add("Critical")
-        if (cfg.notifyWarning) add("Warning")
-        if (cfg.notifyUnknown) add("Unknown")
-    }.ifEmpty { listOf("καμία") }.joinToString("/")
-    val poll = if (cfg.useForegroundService) "${cfg.pollIntervalMinutes}'" else "15' eco"
-    return "Ειδοποιήσεις: $sev · poll $poll · min ${cfg.minDurationMinutes}'"
+        if (cfg.notifyCriticalDown) add(critical)
+        if (cfg.notifyWarning) add(warning)
+        if (cfg.notifyUnknown) add(unknown)
+    }.ifEmpty { listOf(none) }.joinToString("/")
+    val poll = if (cfg.useForegroundService) "${cfg.pollIntervalMinutes}'" else stringResource(R.string.settings_option_eco)
+    return stringResource(R.string.settings_summary, sev, poll, cfg.minDurationMinutes)
 }
 
 // ───────────────────────────── building blocks ─────────────────────────────
@@ -388,7 +396,8 @@ private fun summaryLine(cfg: AlertSettings): String {
 private fun Group(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = title.uppercase(),
+            text = java.text.Normalizer.normalize(title.uppercase(), java.text.Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}"), ""),
             color = CinematicColors.TextMuted,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -544,9 +553,9 @@ private fun InlineEditor(
             modifier = Modifier.fillMaxWidth()
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(error ?: if (canSave) "Μη αποθηκευμένες αλλαγές" else "Ενεργό",
+            Text(error ?: if (canSave) stringResource(R.string.settings_unsaved_changes) else stringResource(R.string.settings_active),
                 color = if (error != null) CinematicColors.Crit else CinematicColors.TextMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
-            if (canSave) PillButton("Αποθήκευση", accent = true, onClick = onSave)
+            if (canSave) PillButton(stringResource(R.string.settings_save), accent = true, onClick = onSave)
         }
     }
 }
@@ -680,49 +689,49 @@ private fun MasterEditorSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = host, onValueChange = { host = it },
-                    label = { Text("Host") }, singleLine = true,
+                    label = { Text(stringResource(R.string.settings_field_host)) }, singleLine = true,
                     shape = RoundedCornerShape(14.dp), colors = fieldColors(), modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     value = port, onValueChange = { port = it.filter(Char::isDigit).take(5) },
-                    label = { Text("Port") }, singleLine = true,
+                    label = { Text(stringResource(R.string.settings_field_port)) }, singleLine = true,
                     shape = RoundedCornerShape(14.dp), colors = fieldColors(), modifier = Modifier.width(96.dp)
                 )
             }
             OutlinedTextField(
                 value = webUrl, onValueChange = { webUrl = it },
-                label = { Text("IcingaWeb2 URL") }, singleLine = true,
+                label = { Text(stringResource(R.string.settings_field_web_url)) }, singleLine = true,
                 shape = RoundedCornerShape(14.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = username, onValueChange = { username = it },
-                label = { Text("API username") }, singleLine = true,
+                label = { Text(stringResource(R.string.settings_field_api_username)) }, singleLine = true,
                 shape = RoundedCornerShape(14.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = password, onValueChange = { password = it },
-                label = { Text("API password") }, singleLine = true,
+                label = { Text(stringResource(R.string.settings_field_api_password)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(14.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = fingerprint, onValueChange = { fingerprint = it },
-                label = { Text("TLS SHA-256 pin") }, singleLine = true,
+                label = { Text(stringResource(R.string.settings_field_tls_pin)) }, singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp),
                 shape = RoundedCornerShape(14.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth()
             )
 
             GlassSurface(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    ToggleRow(Icons.Rounded.ErrorOutline, CinematicColors.Crit, "Critical & Down", "Για αυτόν τον master", crit) { crit = it }
+                    ToggleRow(Icons.Rounded.ErrorOutline, CinematicColors.Crit, stringResource(R.string.settings_master_critical_down), stringResource(R.string.settings_for_this_master), crit) { crit = it }
                     Divider()
-                    ToggleRow(Icons.Rounded.WarningAmber, CinematicColors.Warn, "Warnings", "Για αυτόν τον master", warn) { warn = it }
+                    ToggleRow(Icons.Rounded.WarningAmber, CinematicColors.Warn, stringResource(R.string.settings_notify_warning_title), stringResource(R.string.settings_for_this_master), warn) { warn = it }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillButton("Λήψη cert") { onFetchFingerprint(edited()) { pendingFingerprint = it } }
-                PillButton("Test σύνδεσης") {
+                PillButton(stringResource(R.string.settings_fetch_cert)) { onFetchFingerprint(edited()) { pendingFingerprint = it } }
+                PillButton(stringResource(R.string.settings_test_connection)) {
                     onTest(edited(), MasterCredentials(username, password))
                 }
                 Spacer(Modifier.weight(1f))
@@ -744,7 +753,7 @@ private fun MasterEditorSheet(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = CinematicColors.Violet)
             ) {
-                Text("Αποθήκευση", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_save), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -768,7 +777,7 @@ private fun FingerprintConfirmDialog(
         containerColor = Color(0xFF141222),
         title = {
             Text(
-                if (changed) "Το certificate άλλαξε!" else "Επιβεβαίωση certificate",
+                if (changed) stringResource(R.string.settings_cert_changed_title) else stringResource(R.string.settings_cert_confirm_title),
                 color = if (changed) CinematicColors.Crit else CinematicColors.TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -776,28 +785,28 @@ private fun FingerprintConfirmDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "SHA-256 του certificate που έστειλε το $host:",
+                    stringResource(R.string.settings_cert_sent_by, host),
                     color = CinematicColors.TextMuted, fontSize = 12.5.sp
                 )
                 Text(fetched, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CinematicColors.TextPrimary)
                 if (changed) Text(
-                    "Διαφέρει από το pin που είναι αποθηκευμένο. Αν δεν άλλαξες εσύ το certificate, μπορεί κάποιος να παρεμβάλλεται στη σύνδεση.",
+                    stringResource(R.string.settings_cert_differs_warning),
                     color = CinematicColors.Crit, fontSize = 12.sp
                 )
-                if (same) Text("Ίδιο με το αποθηκευμένο pin.", color = CinematicColors.Mint, fontSize = 12.sp)
+                if (same) Text(stringResource(R.string.settings_cert_matches_stored), color = CinematicColors.Mint, fontSize = 12.sp)
                 Text(
-                    "Σύγκρινέ το στον master με:\nopenssl x509 -noout -fingerprint -sha256 -in /var/lib/icinga2/certs/$host.crt",
+                    stringResource(R.string.settings_cert_compare_hint, host),
                     fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = CinematicColors.TextMuted
                 )
             }
         },
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = onConfirm) {
-                Text("Ταιριάζει — pin", color = if (changed) CinematicColors.Crit else CinematicColors.VioletHi, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_cert_matches_pin), color = if (changed) CinematicColors.Crit else CinematicColors.VioletHi, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Άκυρο", color = CinematicColors.TextMuted) }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel), color = CinematicColors.TextMuted) }
         }
     )
 }
@@ -823,19 +832,19 @@ private fun BackupPasswordDialog(
                 Text(message, color = CinematicColors.TextMuted, fontSize = 12.5.sp)
                 OutlinedTextField(
                     value = pw, onValueChange = { pw = it }, singleLine = true,
-                    label = { Text("Κωδικός") }, visualTransformation = PasswordVisualTransformation(),
+                    label = { Text(stringResource(R.string.settings_password)) }, visualTransformation = PasswordVisualTransformation(),
                     shape = RoundedCornerShape(12.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth()
                 )
                 if (confirm) OutlinedTextField(
                     value = pw2, onValueChange = { pw2 = it }, singleLine = true,
-                    label = { Text("Επιβεβαίωση") }, visualTransformation = PasswordVisualTransformation(),
+                    label = { Text(stringResource(R.string.settings_password_confirm)) }, visualTransformation = PasswordVisualTransformation(),
                     isError = mismatch,
                     shape = RoundedCornerShape(12.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth()
                 )
                 when {
-                    tooShort -> Text("Τουλάχιστον 8 χαρακτήρες", color = CinematicColors.Crit, fontSize = 11.sp)
-                    mismatch -> Text("Οι κωδικοί δεν ταιριάζουν", color = CinematicColors.Crit, fontSize = 11.sp)
-                    confirm && pw.isEmpty() -> Text("Κενό = export χωρίς credentials", color = CinematicColors.Warn, fontSize = 11.sp)
+                    tooShort -> Text(stringResource(R.string.settings_password_too_short), color = CinematicColors.Crit, fontSize = 11.sp)
+                    mismatch -> Text(stringResource(R.string.settings_password_mismatch), color = CinematicColors.Crit, fontSize = 11.sp)
+                    confirm && pw.isEmpty() -> Text(stringResource(R.string.settings_password_empty_hint), color = CinematicColors.Warn, fontSize = 11.sp)
                 }
             }
         },
@@ -843,10 +852,10 @@ private fun BackupPasswordDialog(
             androidx.compose.material3.TextButton(
                 enabled = !mismatch && !tooShort && (confirm || pw.isNotEmpty()),
                 onClick = { onConfirm(pw) }
-            ) { Text(if (confirm) "Export" else "Import", color = CinematicColors.VioletHi, fontWeight = FontWeight.Bold) }
+            ) { Text(if (confirm) stringResource(R.string.settings_export) else stringResource(R.string.settings_import), color = CinematicColors.VioletHi, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Άκυρο", color = CinematicColors.TextMuted) }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel), color = CinematicColors.TextMuted) }
         }
     )
 }

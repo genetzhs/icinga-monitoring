@@ -1,7 +1,10 @@
 package io.github.genetzhs.icingamonitor.ui
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
+import io.github.genetzhs.icingamonitor.LocaleHelper
+import io.github.genetzhs.icingamonitor.R
 import androidx.lifecycle.viewModelScope
 import io.github.genetzhs.icingamonitor.NagstamonApp
 import io.github.genetzhs.icingamonitor.domain.AlertSettings
@@ -20,10 +23,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class AckFilterMode(val label: String) {
-    UNHANDLED("Unhandled"),
-    ALL("All"),
-    ACK_DT_ONLY("Ack / DT")
+/** [label] is the English fallback; UI should prefer `stringResource(labelRes)`. */
+enum class AckFilterMode(val label: String, @StringRes val labelRes: Int) {
+    UNHANDLED("Unhandled", R.string.vm_ack_filter_unhandled),
+    ALL("All", R.string.vm_ack_filter_all),
+    ACK_DT_ONLY("Ack / DT", R.string.vm_ack_filter_ack_dt)
 }
 
 data class FilterState(
@@ -87,6 +91,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             .putBoolean("hideMuted", f.hideMuted)
             .apply()
     }
+
+    /** Strings in the in-app language (the application context keeps its start-up language). */
+    private fun str(id: Int, vararg args: Any): String =
+        LocaleHelper.localized(getApplication()).getString(id, *args)
 
     private val _testResult = MutableStateFlow<Map<String, String>>(emptyMap())
     val testResult: StateFlow<Map<String, String>> = _testResult
@@ -195,7 +203,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         }
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             if (!store.secureStorageAvailable) {
-                _actionMessage.value = "Το Keystore δεν λειτουργεί: τα credentials κρατιούνται μόνο μέχρι να κλείσει η εφαρμογή"
+                _actionMessage.value = str(R.string.vm_keystore_unavailable)
             }
         }
         refreshNow()
@@ -267,7 +275,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             val found = repo.snapshot.value.problems.firstOrNull { it.key == key }
                 ?: repo.pollAll().problems.firstOrNull { it.key == key }
             if (found != null) _requestedProblem.value = found
-            else _actionMessage.value = "Το πρόβλημα έχει ήδη αποκατασταθεί"
+            else _actionMessage.value = str(R.string.vm_problem_already_recovered)
         }
     }
 
@@ -287,8 +295,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val res = repo.acknowledgeProblem(problem)
             _actionMessage.value = res.fold(
-                onSuccess = { "Acknowledged ${problem.hostName}" },
-                onFailure = { "ACK failed: ${it.message}" }
+                onSuccess = { str(R.string.vm_ack_ok, problem.hostName) },
+                onFailure = { str(R.string.vm_ack_failed, it.message.toString()) }
             )
         }
     }
@@ -297,8 +305,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val res = repo.scheduleDowntime(problem, minutes)
             _actionMessage.value = res.fold(
-                onSuccess = { "Downtime ${minutes}m set on ${problem.hostName}" },
-                onFailure = { "Downtime failed: ${it.message}" }
+                onSuccess = { str(R.string.vm_downtime_ok, minutes, problem.hostName) },
+                onFailure = { str(R.string.vm_downtime_failed, it.message.toString()) }
             )
         }
     }
@@ -307,8 +315,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val res = repo.rescheduleCheck(problem)
             _actionMessage.value = res.fold(
-                onSuccess = { "Recheck triggered for ${problem.hostName}" },
-                onFailure = { "Recheck failed: ${it.message}" }
+                onSuccess = { str(R.string.vm_recheck_ok, problem.hostName) },
+                onFailure = { str(R.string.vm_recheck_failed, it.message.toString()) }
             )
         }
     }
@@ -323,9 +331,9 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             onSuccess = {
                 applyBackgroundSchedule(store.settings.value)
                 refreshNow()
-                "Backup restored"
+                str(R.string.vm_backup_restored)
             },
-            onFailure = { "Restore failed: ${it.message}" }
+            onFailure = { str(R.string.vm_restore_failed, it.message.toString()) }
         )
     }
 
@@ -370,11 +378,11 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
 
     fun testMasterConnection(master: MasterConfig, creds: MasterCredentials) {
         viewModelScope.launch {
-            _testResult.value = _testResult.value + (master.id to "Testing…")
+            _testResult.value = _testResult.value + (master.id to str(R.string.vm_test_testing))
             val res = repo.apiClient.testConnection(master, creds)
             val msg = res.fold(
-                onSuccess = { ms -> "OK · ${ms}ms" },
-                onFailure = { err -> "ERR: ${err.message ?: "failed"}" }
+                onSuccess = { ms -> str(R.string.vm_test_ok, ms) },
+                onFailure = { err -> str(R.string.vm_test_err, err.message ?: str(R.string.vm_test_failed)) }
             )
             _testResult.value = _testResult.value + (master.id to msg)
         }
@@ -382,15 +390,15 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
 
     fun fetchFingerprint(master: MasterConfig, onFetched: (String) -> Unit) {
         viewModelScope.launch {
-            _testResult.value = _testResult.value + (master.id to "Fetching cert…")
+            _testResult.value = _testResult.value + (master.id to str(R.string.vm_cert_fetching))
             val res = repo.apiClient.fetchCertificateSha256(master.host, master.apiPort)
             res.fold(
                 onSuccess = { fp ->
                     onFetched(fp)
-                    _testResult.value = _testResult.value + (master.id to "Cert fetched — confirm, then save")
+                    _testResult.value = _testResult.value + (master.id to str(R.string.vm_cert_fetched))
                 },
                 onFailure = { err ->
-                    _testResult.value = _testResult.value + (master.id to "Cert ERR: ${err.message}")
+                    _testResult.value = _testResult.value + (master.id to str(R.string.vm_cert_err, err.message.toString()))
                 }
             )
         }
@@ -411,7 +419,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             maxAttempts = 3,
             isAcknowledged = false,
             inDowntime = false,
-            output = "CRITICAL - Test alert from Nagstamon Mobile Settings",
+            output = str(R.string.vm_test_notification_output),
             lastCheckEpochSec = System.currentTimeMillis() / 1000L,
             lastStateChangeEpochSec = System.currentTimeMillis() / 1000L
         )

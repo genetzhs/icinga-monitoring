@@ -51,11 +51,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Context
+import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.AlertEvent
 import io.github.genetzhs.icingamonitor.domain.EventType
 import io.github.genetzhs.icingamonitor.ui.theme.CinematicColors
@@ -67,7 +72,12 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private enum class EventFilter(val label: String) { ALL("Όλα"), PROBLEMS("Προβλήματα"), RECOVERED("Επαναφορές"), MASTERS("Masters") }
+private enum class EventFilter(val labelRes: Int) {
+    ALL(R.string.events_filter_all),
+    PROBLEMS(R.string.events_filter_problems),
+    RECOVERED(R.string.events_filter_recovered),
+    MASTERS(R.string.events_filter_masters)
+}
 
 /** A single row in the feed: either one event or a burst of same-type events at the same poll. */
 private data class FeedItem(
@@ -80,7 +90,7 @@ private data class FeedItem(
 
 private data class DayGroup(val key: Long, val label: String, val items: List<FeedItem>)
 
-private val GREEK = Locale("el", "GR")
+private fun locale(): Locale = Locale.getDefault()
 
 @Composable
 fun EventsScreen(
@@ -89,21 +99,22 @@ fun EventsScreen(
 ) {
     var filter by rememberSaveable { mutableStateOf(EventFilter.ALL) }
     var confirmClear by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     if (confirmClear) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmClear = false },
             containerColor = Color(0xFF141222),
-            title = { Text("Καθαρισμός ιστορικού;", color = CinematicColors.TextPrimary, fontWeight = FontWeight.Bold) },
-            text = { Text("Θα διαγραφούν ${events.size} συμβάντα από το κινητό.", color = CinematicColors.TextMuted) },
+            title = { Text(stringResource(R.string.events_clear_title), color = CinematicColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = { Text(pluralStringResource(R.plurals.events_clear_message, events.size, events.size), color = CinematicColors.TextMuted) },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = { confirmClear = false; onClearEvents() }) {
-                    Text("Διαγραφή", color = CinematicColors.Crit, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.events_delete), color = CinematicColors.Crit, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(onClick = { confirmClear = false }) {
-                    Text("Άκυρο", color = CinematicColors.TextMuted)
+                    Text(stringResource(R.string.events_cancel), color = CinematicColors.TextMuted)
                 }
             }
         )
@@ -116,7 +127,7 @@ fun EventsScreen(
             events.count { it.type == EventType.MASTER_DOWN || it.type == EventType.MASTER_UP }
         )
     }
-    val groups = remember(events, filter) { buildGroups(events, filter) }
+    val groups = remember(events, filter, context) { buildGroups(context, events, filter) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -129,10 +140,10 @@ fun EventsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("ACTIVITY · ΤΕΛΕΥΤΑΙΑ ${events.size}", color = CinematicColors.VioletHi, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text("Συμβάντα", color = CinematicColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+                    Text(stringResource(R.string.events_header_kicker, events.size), color = CinematicColors.VioletHi, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text(stringResource(R.string.events_title), color = CinematicColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
                     events.firstOrNull()?.let {
-                        Text("Τελευταίο: ${relative(it.timestampEpochSec)}", color = CinematicColors.TextMuted, fontSize = 12.sp)
+                        Text(stringResource(R.string.events_last, relative(context, it.timestampEpochSec)), color = CinematicColors.TextMuted, fontSize = 12.sp)
                     }
                 }
                 if (events.isNotEmpty()) {
@@ -141,7 +152,7 @@ fun EventsScreen(
                         cornerRadius = 14.dp
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.DeleteSweep, contentDescription = "Καθαρισμός", tint = CinematicColors.TextMuted, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.events_clear_cd), tint = CinematicColors.TextMuted, modifier = Modifier.size(19.dp))
                         }
                     }
                 }
@@ -151,9 +162,9 @@ fun EventsScreen(
         // Summary stat tiles
         item {
             Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("Προβλήματα", counts.first, CinematicColors.Crit, Modifier.weight(1f))
-                StatTile("Επαναφορές", counts.second, CinematicColors.Mint, Modifier.weight(1f))
-                StatTile("Masters", counts.third, CinematicColors.Sky, Modifier.weight(1f))
+                StatTile(stringResource(R.string.events_filter_problems), counts.first, CinematicColors.Crit, Modifier.weight(1f))
+                StatTile(stringResource(R.string.events_filter_recovered), counts.second, CinematicColors.Mint, Modifier.weight(1f))
+                StatTile(stringResource(R.string.events_filter_masters), counts.third, CinematicColors.Sky, Modifier.weight(1f))
             }
         }
 
@@ -164,7 +175,7 @@ fun EventsScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 EventFilter.entries.forEach { f ->
-                    Chip(f.label, filter == f) { filter = f }
+                    Chip(stringResource(f.labelRes), filter == f) { filter = f }
                 }
             }
         }
@@ -178,9 +189,9 @@ fun EventsScreen(
                     ) {
                         Icon(Icons.Rounded.History, contentDescription = null, tint = CinematicColors.TextMuted, modifier = Modifier.size(32.dp))
                         Spacer(Modifier.height(10.dp))
-                        Text("Δεν υπάρχουν συμβάντα", color = CinematicColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.events_empty_title), color = CinematicColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
-                        Text("Νέα προβλήματα, επαναφορές και πτώσεις masters θα εμφανίζονται εδώ.", color = CinematicColors.TextMuted, fontSize = 12.sp)
+                        Text(stringResource(R.string.events_empty_body), color = CinematicColors.TextMuted, fontSize = 12.sp)
                     }
                 }
             }
@@ -192,7 +203,7 @@ fun EventsScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp, start = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(group.label.uppercase(GREEK), color = CinematicColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
+                    Text(group.label.uppercase(locale()), color = CinematicColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f).height(1.dp).background(Color(0x14FFFFFF)))
                     Spacer(Modifier.width(10.dp))
@@ -210,7 +221,7 @@ fun EventsScreen(
 
 // ───────────────────────────── grouping ─────────────────────────────
 
-private fun buildGroups(events: List<AlertEvent>, filter: EventFilter): List<DayGroup> {
+private fun buildGroups(context: Context, events: List<AlertEvent>, filter: EventFilter): List<DayGroup> {
     val filtered = events.filter {
         when (filter) {
             EventFilter.ALL -> true
@@ -247,7 +258,7 @@ private fun buildGroups(events: List<AlertEvent>, filter: EventFilter): List<Day
 
     return feed.groupBy { dayStart(it.ts) }
         .toSortedMap(compareByDescending { it })
-        .map { (k, list) -> DayGroup(k, dayLabel(k), list) }
+        .map { (k, list) -> DayGroup(k, dayLabel(context, k), list) }
 }
 
 private fun dayStart(epochSec: Long): Long {
@@ -258,37 +269,37 @@ private fun dayStart(epochSec: Long): Long {
     return c.timeInMillis
 }
 
-private fun dayLabel(key: Long): String {
+private fun dayLabel(context: Context, key: Long): String {
     val today = dayStart(System.currentTimeMillis() / 1000L)
     val yesterday = today - 24 * 3600 * 1000L
     return when (key) {
-        today -> "Σήμερα"
-        yesterday -> "Χθες"
-        else -> SimpleDateFormat("EEE, d MMM", GREEK).format(Date(key))
+        today -> context.getString(R.string.events_today)
+        yesterday -> context.getString(R.string.events_yesterday)
+        else -> SimpleDateFormat("EEE, d MMM", locale()).format(Date(key))
     }
 }
 
 private fun timeOf(epochSec: Long): String =
-    SimpleDateFormat("HH:mm", GREEK).format(Date(epochSec * 1000L))
+    SimpleDateFormat("HH:mm", locale()).format(Date(epochSec * 1000L))
 
-private fun relative(epochSec: Long): String {
+private fun relative(context: Context, epochSec: Long): String {
     val d = (System.currentTimeMillis() / 1000L - epochSec).coerceAtLeast(0)
     return when {
-        d < 60 -> "μόλις τώρα"
-        d < 3600 -> "πριν ${d / 60}'"
-        d < 86400 -> "πριν ${d / 3600}h ${(d % 3600) / 60}'"
-        else -> SimpleDateFormat("d MMM, HH:mm", GREEK).format(Date(epochSec * 1000L))
+        d < 60 -> context.getString(R.string.events_just_now)
+        d < 3600 -> context.getString(R.string.events_ago_minutes, d / 60)
+        d < 86400 -> context.getString(R.string.events_ago_hours_minutes, d / 3600, (d % 3600) / 60)
+        else -> SimpleDateFormat("d MMM, HH:mm", locale()).format(Date(epochSec * 1000L))
     }
 }
 
-private fun dur(sec: Long): String {
+private fun dur(context: Context, sec: Long): String {
     val m = sec / 60
     val h = m / 60
     return when {
-        sec < 60 -> "${sec}s"
-        m < 60 -> "${m}'"
-        h < 24 -> "${h}h ${m % 60}'"
-        else -> "${h / 24}d ${h % 24}h"
+        sec < 60 -> context.getString(R.string.events_dur_seconds, sec)
+        m < 60 -> context.getString(R.string.events_dur_minutes, m)
+        h < 24 -> context.getString(R.string.events_dur_hours_minutes, h, m % 60)
+        else -> context.getString(R.string.events_dur_days_hours, h / 24, h % 24)
     }
 }
 
@@ -296,23 +307,24 @@ private fun dur(sec: Long): String {
 
 private data class Look(val icon: ImageVector, val color: Color, val verb: String)
 
-private fun look(type: EventType, sev: String): Look = when (type) {
+private fun look(context: Context, type: EventType, sev: String): Look = when (type) {
     EventType.NEW -> Look(
         Icons.Rounded.ArrowDownward,
         when (sev) { "WARNING" -> CinematicColors.Warn; "UNKNOWN" -> CinematicColors.Unkn; else -> CinematicColors.Crit },
         sev
     )
-    EventType.CLEARED -> Look(Icons.Rounded.ArrowUpward, CinematicColors.Mint, "Επανήλθε")
-    EventType.MASTER_DOWN -> Look(Icons.Rounded.CloudOff, CinematicColors.Down, "Master offline")
-    EventType.MASTER_UP -> Look(Icons.Rounded.CloudDone, CinematicColors.Sky, "Master online")
+    EventType.CLEARED -> Look(Icons.Rounded.ArrowUpward, CinematicColors.Mint, context.getString(R.string.events_verb_recovered))
+    EventType.MASTER_DOWN -> Look(Icons.Rounded.CloudOff, CinematicColors.Down, context.getString(R.string.events_verb_master_offline))
+    EventType.MASTER_UP -> Look(Icons.Rounded.CloudDone, CinematicColors.Sky, context.getString(R.string.events_verb_master_online))
 }
 
 @Composable
 private fun TimelineRow(item: FeedItem, next: FeedItem?) {
     var expanded by remember(item.id) { mutableStateOf(false) }
+    val context = LocalContext.current
     val first = item.events.first()
-    val lk = look(item.type, first.severityLabel)
-    val nextColor = next?.let { look(it.type, it.events.first().severityLabel).color } ?: lk.color
+    val lk = look(context, item.type, first.severityLabel)
+    val nextColor = next?.let { look(context, it.type, it.events.first().severityLabel).color } ?: lk.color
     val isBurst = item.events.size > 1
 
     Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -365,7 +377,7 @@ private fun TimelineRow(item: FeedItem, next: FeedItem?) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (isBurst) "${item.events.size} × ${lk.verb.lowercase(GREEK)}" else first.title.substringBefore(" ! "),
+                    text = if (isBurst) "${item.events.size} × ${lk.verb.lowercase(locale())}" else first.title.substringBefore(" ! "),
                     color = CinematicColors.TextPrimary,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -378,14 +390,14 @@ private fun TimelineRow(item: FeedItem, next: FeedItem?) {
             }
             Spacer(Modifier.height(3.dp))
             Text(
-                text = detailLine(item, lk),
+                text = detailLine(context, item, lk),
                 color = lk.color.copy(alpha = 0.92f),
                 fontSize = 12.5.sp,
                 maxLines = if (expanded) 6 else 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = first.masterHost.substringBefore('.') + if (isBurst) " · πάτα για λίστα" else "",
+                text = first.masterHost.substringBefore('.') + if (isBurst) stringResource(R.string.events_tap_for_list) else "",
                 color = CinematicColors.TextFaint,
                 fontSize = 10.5.sp,
                 fontFamily = FontFamily.Monospace,
@@ -413,7 +425,7 @@ private fun TimelineRow(item: FeedItem, next: FeedItem?) {
     }
 }
 
-private fun detailLine(item: FeedItem, lk: Look): String {
+private fun detailLine(context: Context, item: FeedItem, lk: Look): String {
     val first = item.events.first()
     return when (item.type) {
         EventType.NEW ->
@@ -421,9 +433,9 @@ private fun detailLine(item: FeedItem, lk: Look): String {
             else "${first.title.substringAfter(" ! ", "")} · ${first.subtitle}".trimStart(' ', '·')
         EventType.CLEARED ->
             if (item.events.size > 1) item.events.joinToString(", ") { it.title.substringBefore(" ! ") }
-            else first.title.substringAfter(" ! ", "") + (item.downForSec?.let { " · επανήλθε μετά από ${dur(it)}" } ?: " · επανήλθε")
+            else first.title.substringAfter(" ! ", "") + (item.downForSec?.let { context.getString(R.string.events_recovered_after, dur(context, it)) } ?: context.getString(R.string.events_recovered))
         EventType.MASTER_DOWN -> "${lk.verb} · ${first.subtitle}"
-        EventType.MASTER_UP -> lk.verb + (item.downForSec?.let { " · ήταν εκτός ${dur(it)}" } ?: "")
+        EventType.MASTER_UP -> lk.verb + (item.downForSec?.let { context.getString(R.string.events_was_down_for, dur(context, it)) } ?: "")
     }
 }
 
