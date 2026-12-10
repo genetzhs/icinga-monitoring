@@ -52,7 +52,8 @@ data class MonitorUiState(
     val lastPollEpochSec: Long = 0L,
     val isPolling: Boolean = false,
     val filter: FilterState = FilterState(),
-    val anyCredentialsMissing: Boolean = false
+    val anyCredentialsMissing: Boolean = false,
+    val isDemo: Boolean = false
 )
 
 class MonitorViewModel(application: Application) : AndroidViewModel(application) {
@@ -179,7 +180,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             lastPollEpochSec = snap.lastPollEpochSec,
             isPolling = snap.isPolling,
             filter = filter,
-            anyCredentialsMissing = missingCreds && !repo.demoMode
+            anyCredentialsMissing = missingCreds && !repo.demoMode,
+            isDemo = repo.demoMode
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MonitorUiState())
 

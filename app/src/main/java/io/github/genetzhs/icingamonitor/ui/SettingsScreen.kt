@@ -178,12 +178,14 @@ fun SettingsScreen(
                     val creds = getCredentials(m.id)
                     val ok = st?.isReachable == true
                     val dotColor = when {
+                        state.isDemo -> CinematicColors.Mint
                         creds.username.isBlank() -> CinematicColors.Warn
                         st == null -> CinematicColors.TextFaint
                         ok -> CinematicColors.Mint
                         else -> CinematicColors.Crit
                     }
                     val sub = when {
+                        state.isDemo -> "demo · ${st?.latencyMs ?: 0} ms · TLS pinned"
                         creds.username.isBlank() -> "Λείπουν credentials — πάτα για ρύθμιση"
                         st == null -> "${creds.username} · αναμονή poll"
                         ok -> "${creds.username} · ${st.latencyMs} ms · TLS pinned"
