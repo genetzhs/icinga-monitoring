@@ -101,9 +101,17 @@ fun MonitorScreen(
     onAckProblem: (IcingaProblem) -> Unit,
     onDowntimeProblem: (IcingaProblem, Int) -> Unit,
     onRecheckProblem: (IcingaProblem) -> Unit,
-    onGoToSettings: () -> Unit
+    onGoToSettings: () -> Unit,
+    requestedProblem: IcingaProblem? = null,
+    onRequestedProblemShown: () -> Unit = {}
 ) {
     var selectedProblem by remember { mutableStateOf<IcingaProblem?>(null) }
+    LaunchedEffect(requestedProblem) {
+        if (requestedProblem != null) {
+            selectedProblem = requestedProblem
+            onRequestedProblemShown()
+        }
+    }
     val context = LocalContext.current
     val totalCountdownSec = state.alertSettings.pollIntervalMinutes.coerceIn(1, 15) * 60
 

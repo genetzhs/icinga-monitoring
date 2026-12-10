@@ -41,6 +41,10 @@
         </receiver>
 
         <receiver
+            android:name=".service.NotificationActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.NagstamonWidgetProvider"
             android:exported="true">
             <intent-filter>

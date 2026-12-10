@@ -144,6 +144,18 @@ class AlertNotifier(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val notifId = problem.key.hashCode()
+        fun actionIntent(action: String, requestOffset: Int): PendingIntent = PendingIntent.getBroadcast(
+            context,
+            notifId + requestOffset,
+            Intent(context, NotificationActionReceiver::class.java).apply {
+                this.action = action
+                putExtra(EXTRA_PROBLEM_KEY, problem.key)
+                putExtra(NotificationActionReceiver.EXTRA_NOTIF_ID, notifId)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val what = if (problem.isHostProblem) "Host DOWN" else problem.serviceName
         val title = "${severityEmoji(problem.severity)} ${problem.hostName} — $what"
         val reason = problem.output.lineSequence().firstOrNull()?.trim().orEmpty()
@@ -175,9 +187,22 @@ class AlertNotifier(private val context: Context) {
             )
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pi)
+            .addAction(0, "ACK", actionIntent(NotificationActionReceiver.ACTION_ACK, 1))
+            .addAction(0, "Mute 1h", actionIntent(NotificationActionReceiver.ACTION_MUTE_1H, 2))
             .build()
 
-        NotificationManagerCompat.from(context).notify(problem.key.hashCode(), notif)
+        NotificationManagerCompat.from(context).notify(notifId, notif)
+    }
+
+    fun notifyActionFailed(title: String, error: String) {
+        if (!hasPermission()) return
+        val notif = NotificationCompat.Builder(context, CH_WARNING)
+            .setSmallIcon(android.R.drawable.stat_notify_error)
+            .setContentTitle(title)
+            .setContentText(error)
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(ACTION_FAILED_ID, notif)
     }
 
     fun notifyMasterUnreachable(masterHost: String, error: String) {
@@ -213,6 +238,7 @@ class AlertNotifier(private val context: Context) {
         const val EXTRA_PROBLEM_KEY = "problem_key"
         const val FG_NOTIF_ID = 1001
         const val SUMMARY_ID = 1002
+        const val ACTION_FAILED_ID = 1003
         const val GROUP_ALERTS = "nagstamon_alerts"
     }
 }

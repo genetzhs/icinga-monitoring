@@ -85,6 +85,19 @@ class MainActivity : FragmentActivity() {
                 NagstamonRoot(activity = this)
             }
         }
+        handleProblemIntent(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleProblemIntent(intent)
+    }
+
+    private fun handleProblemIntent(intent: android.content.Intent?) {
+        val key = intent?.getStringExtra(io.github.genetzhs.icingamonitor.service.AlertNotifier.EXTRA_PROBLEM_KEY) ?: return
+        intent.removeExtra(io.github.genetzhs.icingamonitor.service.AlertNotifier.EXTRA_PROBLEM_KEY)
+        androidx.lifecycle.ViewModelProvider(this)[MonitorViewModel::class.java].openProblemFromNotification(key)
     }
 }
 
@@ -98,6 +111,7 @@ private fun NagstamonRoot(
     val countdownSeconds by vm.countdownSeconds.collectAsStateWithLifecycle()
     val testResults by vm.testResult.collectAsStateWithLifecycle()
     val actionMsg by vm.actionMessage.collectAsStateWithLifecycle()
+    val requestedProblem by vm.requestedProblem.collectAsStateWithLifecycle()
     var activeTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -185,6 +199,10 @@ private fun NagstamonRoot(
         }
         if (!enabled) unlocked = true
         lastLockSetting = enabled
+    }
+
+    LaunchedEffect(requestedProblem) {
+        if (requestedProblem != null) activeTab = 0
     }
 
     LaunchedEffect(actionMsg) {
@@ -282,7 +300,9 @@ private fun NagstamonRoot(
                             onAckProblem = vm::ackProblem,
                             onDowntimeProblem = vm::downtimeProblem,
                             onRecheckProblem = vm::recheckProblem,
-                            onGoToSettings = { activeTab = 2 }
+                            onGoToSettings = { activeTab = 2 },
+                            requestedProblem = requestedProblem,
+                            onRequestedProblemShown = vm::requestedProblemShown
                         )
                         1 -> EventsScreen(
                             events = state.events,

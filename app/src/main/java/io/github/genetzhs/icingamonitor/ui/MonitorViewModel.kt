@@ -258,6 +258,23 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         filterFlow.value = filterFlow.value.copy(ackFilter = next)
     }
 
+    private val _requestedProblem = MutableStateFlow<IcingaProblem?>(null)
+    /** Problem to open in the detail sheet, set when the user taps its notification. */
+    val requestedProblem: StateFlow<IcingaProblem?> = _requestedProblem
+
+    fun openProblemFromNotification(key: String) {
+        viewModelScope.launch {
+            val found = repo.snapshot.value.problems.firstOrNull { it.key == key }
+                ?: repo.pollAll().problems.firstOrNull { it.key == key }
+            if (found != null) _requestedProblem.value = found
+            else _actionMessage.value = "Το πρόβλημα έχει ήδη αποκατασταθεί"
+        }
+    }
+
+    fun requestedProblemShown() {
+        _requestedProblem.value = null
+    }
+
     fun clearActionMessage() {
         _actionMessage.value = null
     }
