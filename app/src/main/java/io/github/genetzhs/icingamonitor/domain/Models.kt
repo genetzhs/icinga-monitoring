@@ -49,7 +49,9 @@ data class AlertSettings(
     val quietEndHour: Int = 7,
     val biometricLockEnabled: Boolean = false,
     val vibrateHighPriority: Boolean = true,
-    val pushRelayUrl: String = ""
+    val pushRelayUrl: String = "",
+    /** "" = follow the system language, otherwise "en" or "el". */
+    val language: String = ""
 )
 
 @Serializable

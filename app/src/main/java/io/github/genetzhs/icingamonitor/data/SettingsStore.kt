@@ -220,7 +220,11 @@ class SettingsStore(context: Context) {
 
     fun updateAlertSettings(updated: AlertSettings) {
         _settings.value = updated
-        prefs.edit().putString(KEY_ALERT_SETTINGS, json.encodeToString(updated)).apply()
+        prefs.edit()
+            .putString(KEY_ALERT_SETTINGS, json.encodeToString(updated))
+            // mirrored as a plain key so LocaleHelper can read it before anything else starts
+            .putString(io.github.genetzhs.icingamonitor.LocaleHelper.KEY_LANGUAGE, updated.language)
+            .commit()
     }
 
     fun getCredentials(masterId: String): MasterCredentials {

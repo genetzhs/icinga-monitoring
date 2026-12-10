@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -300,6 +301,18 @@ fun SettingsScreen(
                         if (mins == 15) cfg.copy(useForegroundService = false, pollIntervalMinutes = 15)
                         else cfg.copy(useForegroundService = true, pollIntervalMinutes = mins)
                     )
+                }
+            }
+        }
+
+        // ── Language ────────────────────────────────────────────
+        item {
+            Group("Γλώσσα / Language") {
+                val langs = listOf("", "en", "el")
+                ChoiceRow(Icons.Rounded.Language, CinematicColors.Sky, "Γλώσσα εφαρμογής / App language", "",
+                    options = listOf(0 to "System", 1 to "English", 2 to "Ελληνικά"),
+                    selected = langs.indexOf(cfg.language).coerceAtLeast(0)) { idx ->
+                    onUpdateSettings(cfg.copy(language = langs[idx]))
                 }
             }
         }

@@ -10,6 +10,10 @@ class NagstamonApp : Application() {
     lateinit var repository: MonitorRepository
         private set
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         settingsStore = SettingsStore(this)

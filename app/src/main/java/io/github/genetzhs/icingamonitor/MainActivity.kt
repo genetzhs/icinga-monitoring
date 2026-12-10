@@ -72,6 +72,10 @@ import io.github.genetzhs.icingamonitor.ui.theme.NagstamonTheme
 import io.github.genetzhs.icingamonitor.ui.theme.tactileClickable
 
 class MainActivity : FragmentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -199,6 +203,13 @@ private fun NagstamonRoot(
         }
         if (!enabled) unlocked = true
         lastLockSetting = enabled
+    }
+
+    // Apply a language change from Settings: recreate so every screen reloads its strings.
+    // Compare with the language actually applied (not the placeholder initial UI state) to avoid a loop.
+    val appliedLanguage = remember { LocaleHelper.language(context) }
+    LaunchedEffect(state.alertSettings.language, state.masters) {
+        if (state.masters.isNotEmpty() && state.alertSettings.language != appliedLanguage) activity.recreate()
     }
 
     LaunchedEffect(requestedProblem) {
