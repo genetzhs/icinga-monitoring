@@ -3,6 +3,7 @@ package io.github.genetzhs.icingamonitor.data
 import android.content.Context
 import io.github.genetzhs.icingamonitor.LocaleHelper
 import io.github.genetzhs.icingamonitor.R
+import io.github.genetzhs.icingamonitor.domain.AlertEngine
 import io.github.genetzhs.icingamonitor.domain.AlertEvent
 import io.github.genetzhs.icingamonitor.domain.AlertSettings
 import io.github.genetzhs.icingamonitor.domain.EventType
@@ -58,27 +59,29 @@ class MonitorRepository(
 
     // Anti-flap tracking across polls (persisted so restarts never re-fire seen alerts)
     // In WorkManager mode the process usually dies between polls, so all counters live in AlertState.
-    private var hasBaseline = settingsStore.hasBaselineSaved()
-    private val alertedKeys = settingsStore.loadAlertedKeys().toMutableSet()
-    private val savedState = settingsStore.loadAlertState()
-    private val pendingNewCounts = savedState.pendingNewCounts.toMutableMap()
-    private val pendingClearCounts = savedState.pendingClearCounts.toMutableMap()
-    private val escalatedKeys = savedState.escalatedKeys.toMutableSet()
-    private val knownProblems = savedState.knownProblems.toMutableMap()
-
-    // Master unreachable tracking
-    private val masterFailCounts = savedState.masterFailCounts.toMutableMap()
-    private val alertedDownMasters = savedState.alertedDownMasters.toMutableSet()
+    private val engine = settingsStore.loadAlertState().let { saved ->
+        AlertEngine(
+            hasBaseline = settingsStore.hasBaselineSaved(),
+            alertedKeys = settingsStore.loadAlertedKeys().toMutableSet(),
+            pendingNewCounts = saved.pendingNewCounts.toMutableMap(),
+            pendingClearCounts = saved.pendingClearCounts.toMutableMap(),
+            escalatedKeys = saved.escalatedKeys.toMutableSet(),
+            knownProblems = saved.knownProblems.toMutableMap(),
+            masterFailCounts = saved.masterFailCounts.toMutableMap(),
+            alertedDownMasters = saved.alertedDownMasters.toMutableSet()
+        )
+    }
 
     private fun persistAlertState() {
+        settingsStore.saveAlertedKeys(engine.alertedKeys)
         settingsStore.saveAlertState(
             AlertState(
-                pendingNewCounts = pendingNewCounts.toMap(),
-                pendingClearCounts = pendingClearCounts.toMap(),
-                masterFailCounts = masterFailCounts.toMap(),
-                alertedDownMasters = alertedDownMasters.toSet(),
-                escalatedKeys = escalatedKeys.toSet(),
-                knownProblems = knownProblems.toMap()
+                pendingNewCounts = engine.pendingNewCounts.toMap(),
+                pendingClearCounts = engine.pendingClearCounts.toMap(),
+                masterFailCounts = engine.masterFailCounts.toMap(),
+                alertedDownMasters = engine.alertedDownMasters.toSet(),
+                escalatedKeys = engine.escalatedKeys.toSet(),
+                knownProblems = engine.knownProblems.toMap()
             )
         )
     }
@@ -150,7 +153,7 @@ class MonitorRepository(
         )
 
         sortedProblems.forEach {
-            knownProblems[it.key] = KnownProblem(
+            engine.knownProblems[it.key] = KnownProblem(
                 title = "${it.hostName} ! ${it.serviceName}",
                 masterHost = it.masterHost,
                 lastStateChangeEpochSec = it.lastStateChangeEpochSec
@@ -171,7 +174,7 @@ class MonitorRepository(
 
         // Forget problems that are neither current nor awaiting a recovery event
         val currentKeys = sortedProblems.map { it.key }.toSet()
-        knownProblems.keys.retainAll(currentKeys + alertedKeys)
+        engine.knownProblems.keys.retainAll(currentKeys + engine.alertedKeys)
         persistAlertState()
 
         NagstamonWidgetProvider.updateAll(appContext)
@@ -205,85 +208,47 @@ class MonitorRepository(
         return res
     }
 
-    private fun isInQuietHours(cfg: AlertSettings): Boolean {
-        if (!cfg.quietHoursEnabled) return false
-        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val start = cfg.quietStartHour
-        val end = cfg.quietEndHour
-        return if (start <= end) {
-            hour in start until end
-        } else {
-            hour >= start || hour < end
-        }
-    }
-
     private fun evaluateMasterHealth(
         statuses: Map<String, MasterStatus>,
         cfg: AlertSettings,
         nowSec: Long
     ) {
+        val decision = engine.evaluateMasters(statuses)
         val newEvents = mutableListOf<AlertEvent>()
-        for ((id, st) in statuses) {
-            if (st.isReachable) {
-                masterFailCounts.remove(id)
-                if (alertedDownMasters.remove(id)) {
-                    newEvents += AlertEvent(
-                        id = "mup_${id}_$nowSec",
-                        timestampEpochSec = nowSec,
-                        type = EventType.MASTER_UP,
-                        title = st.masterHost,
-                        subtitle = str(R.string.event_master_restored, st.latencyMs),
-                        masterHost = st.masterHost,
-                        severityLabel = "OK"
-                    )
-                }
-            } else {
-                val fails = (masterFailCounts[id] ?: 0) + 1
-                masterFailCounts[id] = fails
-                if (fails >= 3 && alertedDownMasters.add(id)) {
-                    val errText = st.error ?: str(R.string.event_master_unreachable)
-                    notifier.notifyMasterUnreachable(st.masterHost, errText)
-                    apiClient.sendPushRelay(
-                        cfg.pushRelayUrl,
-                        str(R.string.notif_master_unreachable_title, st.masterHost),
-                        errText,
-                        highPriority = true
-                    )
-                    newEvents += AlertEvent(
-                        id = "mdn_${id}_$nowSec",
-                        timestampEpochSec = nowSec,
-                        type = EventType.MASTER_DOWN,
-                        title = st.masterHost,
-                        subtitle = errText,
-                        masterHost = st.masterHost,
-                        severityLabel = "DOWN"
-                    )
-                }
-            }
+        for (id in decision.recovered) {
+            val st = statuses.getValue(id)
+            newEvents += AlertEvent(
+                id = "mup_${id}_$nowSec",
+                timestampEpochSec = nowSec,
+                type = EventType.MASTER_UP,
+                title = st.masterHost,
+                subtitle = str(R.string.event_master_restored, st.latencyMs),
+                masterHost = st.masterHost,
+                severityLabel = "OK"
+            )
+        }
+        for (id in decision.wentDown) {
+            val st = statuses.getValue(id)
+            val errText = st.error ?: str(R.string.event_master_unreachable)
+            notifier.notifyMasterUnreachable(st.masterHost, errText)
+            apiClient.sendPushRelay(
+                cfg.pushRelayUrl,
+                str(R.string.notif_master_unreachable_title, st.masterHost),
+                errText,
+                highPriority = true
+            )
+            newEvents += AlertEvent(
+                id = "mdn_${id}_$nowSec",
+                timestampEpochSec = nowSec,
+                type = EventType.MASTER_DOWN,
+                title = st.masterHost,
+                subtitle = errText,
+                masterHost = st.masterHost,
+                severityLabel = "DOWN"
+            )
         }
         settingsStore.appendEvents(newEvents)
     }
-
-    private fun filterEligible(
-        problems: List<IcingaProblem>,
-        masterMap: Map<String, MasterConfig>,
-        cfg: AlertSettings
-    ): List<IcingaProblem> =
-        problems.filter { p ->
-            val m = masterMap[p.masterId]
-            val allowCrit = m?.notifyCriticalDownOverride ?: cfg.notifyCriticalDown
-            val allowWarn = m?.notifyWarningOverride ?: cfg.notifyWarning
-            val allowUnkn = m?.notifyUnknownOverride ?: cfg.notifyUnknown
-
-            val sevOk = when (p.severity) {
-                Severity.DOWN, Severity.CRITICAL -> allowCrit
-                Severity.WARNING -> allowWarn
-                Severity.UNKNOWN -> allowUnkn
-            }
-            val stateOk = cfg.includeSoftStates || p.isHard
-            val ackOk = !cfg.ignoreAckAndDowntime || (!p.isAcknowledged && !p.inDowntime)
-            sevOk && stateOk && ackOk
-        }
 
     private fun evaluateNotifications(
         problems: List<IcingaProblem>,
@@ -292,106 +257,47 @@ class MonitorRepository(
         cfg: AlertSettings,
         nowSec: Long
     ) {
-        val eligible = filterEligible(problems, masterMap, cfg)
-        val eligibleKeys = eligible.map { it.key }.toSet()
-
-        if (!hasBaseline) {
-            hasBaseline = true
+        val decision = engine.evaluate(
+            eligible = AlertEngine.filterEligible(problems, masterMap, cfg),
+            reachableMasterIds = statuses.values.filter { it.isReachable }.map { it.masterId }.toSet(),
+            cfg = cfg,
+            mutedUntil = settingsStore.mutedKeys.value,
+            quiet = AlertEngine.isInQuietHours(cfg, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)),
+            nowSec = nowSec
+        )
+        if (decision.baselineTaken) {
             settingsStore.markBaselineSaved()
-            alertedKeys.addAll(eligibleKeys)
-            settingsStore.saveAlertedKeys(alertedKeys)
             return
         }
 
-        val reachableMasterIds = statuses.values.filter { it.isReachable }.map { it.masterId }.toSet()
-        pendingNewCounts.keys.retainAll(eligibleKeys)
-
         val newEvents = mutableListOf<AlertEvent>()
-        val keysToRemove = mutableListOf<String>()
-        for (k in alertedKeys) {
-            val masterId = k.substringBefore("|")
-            if (masterId !in reachableMasterIds) continue
-            if (k in eligibleKeys) {
-                pendingClearCounts.remove(k)
-            } else {
-                val clears = (pendingClearCounts[k] ?: 0) + 1
-                if (clears >= 2) {
-                    keysToRemove += k
-                    pendingClearCounts.remove(k)
-                    escalatedKeys.remove(k)
-                    knownProblems.remove(k)?.let { prev ->
-                        val mins = if (prev.lastStateChangeEpochSec > 0) (nowSec - prev.lastStateChangeEpochSec) / 60 else -1
-                        newEvents += AlertEvent(
-                            id = "clr_${k.hashCode()}_$nowSec",
-                            timestampEpochSec = nowSec,
-                            type = EventType.CLEARED,
-                            title = prev.title,
-                            subtitle = if (mins >= 0) str(R.string.event_recovered_after, mins) else str(R.string.event_recovered),
-                            masterHost = prev.masterHost,
-                            severityLabel = "OK"
-                        )
-                    }
-                } else {
-                    pendingClearCounts[k] = clears
-                }
-            }
+        decision.cleared.forEach { prev ->
+            val mins = if (prev.lastStateChangeEpochSec > 0) (nowSec - prev.lastStateChangeEpochSec) / 60 else -1
+            newEvents += AlertEvent(
+                id = "clr_${prev.title.hashCode()}_$nowSec",
+                timestampEpochSec = nowSec,
+                type = EventType.CLEARED,
+                title = prev.title,
+                subtitle = if (mins >= 0) str(R.string.event_recovered_after, mins) else str(R.string.event_recovered),
+                masterHost = prev.masterHost,
+                severityLabel = "OK"
+            )
         }
-        alertedKeys.removeAll(keysToRemove.toSet())
-
-        val muted = settingsStore.mutedKeys.value
-        val quiet = isInQuietHours(cfg)
-        val requiredPolls = cfg.confirmationPolls.coerceIn(1, 3)
-        val toNotify = mutableListOf<IcingaProblem>()
-
-        for (p in eligible) {
-            val isMuted = (muted[p.key] ?: 0L) > nowSec
-            val suppressedByQuiet = quiet && (p.severity == Severity.WARNING || p.severity == Severity.UNKNOWN)
-
-            if (p.key in alertedKeys) {
-                // Duration-based escalation / re-alert (once after escalationMinutes)
-                if (cfg.escalationMinutes > 0 &&
-                    !isMuted &&
-                    !suppressedByQuiet &&
-                    (p.severity == Severity.CRITICAL || p.severity == Severity.DOWN) &&
-                    p.key !in escalatedKeys &&
-                    p.lastStateChangeEpochSec > 0 &&
-                    (nowSec - p.lastStateChangeEpochSec) >= cfg.escalationMinutes * 60L
-                ) {
-                    escalatedKeys += p.key
-                    toNotify += p.copy(output = str(R.string.event_escalated_prefix, cfg.escalationMinutes) + " " + p.output)
-                }
-                continue
-            }
-
-            val nextCount = (pendingNewCounts[p.key] ?: 0) + 1
-            val ageSec = if (p.lastStateChangeEpochSec > 0) nowSec - p.lastStateChangeEpochSec else Long.MAX_VALUE
-            val tooYoung = ageSec < cfg.minDurationMinutes * 60L
-            val flappingBlocked = cfg.ignoreFlapping && p.isFlapping
-            if (tooYoung || flappingBlocked) {
-                pendingNewCounts[p.key] = nextCount
-                continue
-            }
-            if (nextCount >= requiredPolls) {
-                pendingNewCounts.remove(p.key)
-                alertedKeys += p.key
-                if (!isMuted && !suppressedByQuiet) {
-                    toNotify += p
-                }
-                newEvents += AlertEvent(
-                    id = "new_${p.key.hashCode()}_$nowSec",
-                    timestampEpochSec = nowSec,
-                    type = EventType.NEW,
-                    title = "${p.hostName} ! ${p.serviceName}",
-                    subtitle = p.output,
-                    masterHost = p.masterHost,
-                    severityLabel = p.severity.label
-                )
-            } else {
-                pendingNewCounts[p.key] = nextCount
-            }
+        decision.newlyAlerted.forEach { p ->
+            newEvents += AlertEvent(
+                id = "new_${p.key.hashCode()}_$nowSec",
+                timestampEpochSec = nowSec,
+                type = EventType.NEW,
+                title = "${p.hostName} ! ${p.serviceName}",
+                subtitle = p.output,
+                masterHost = p.masterHost,
+                severityLabel = p.severity.label
+            )
         }
 
-        settingsStore.saveAlertedKeys(alertedKeys)
+        val toNotify = decision.toNotify + decision.escalated.map {
+            it.copy(output = str(R.string.event_escalated_prefix, cfg.escalationMinutes) + " " + it.output)
+        }
         settingsStore.appendEvents(newEvents)
         notifier.notifyProblems(toNotify)
         toNotify.forEach { p ->
