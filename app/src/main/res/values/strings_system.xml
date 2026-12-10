@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Nagstamon</string>
+    <string name="app_name" translatable="false">Icinga Pulse</string>
 
     <!-- Notification channels -->
     <string name="notif_ch_fg_name">Background Monitor</string>
@@ -13,7 +13,7 @@
     <string name="notif_ch_unkn_desc">Alerts for UNKNOWN services (enable in Settings)</string>
 
     <!-- Notifications -->
-    <string name="notif_fg_title_default">Nagstamon Active</string>
+    <string name="notif_fg_title_default">Icinga Pulse active</string>
     <plurals name="notif_more_count">
         <item quantity="one">+%d more</item>
         <item quantity="other">+%d more</item>

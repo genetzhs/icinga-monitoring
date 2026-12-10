@@ -100,7 +100,7 @@ private val DarkPalette = darkColorScheme(
 )
 
 @Composable
-fun NagstamonTheme(content: @Composable () -> Unit) {
+fun PulseTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = DarkPalette,
         content = content

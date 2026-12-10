@@ -69,7 +69,7 @@ import io.github.genetzhs.icingamonitor.ui.MonitorViewModel
 import io.github.genetzhs.icingamonitor.ui.SettingsScreen
 import io.github.genetzhs.icingamonitor.ui.theme.AuroraBackground
 import io.github.genetzhs.icingamonitor.ui.theme.CinematicColors
-import io.github.genetzhs.icingamonitor.ui.theme.NagstamonTheme
+import io.github.genetzhs.icingamonitor.ui.theme.PulseTheme
 import io.github.genetzhs.icingamonitor.ui.theme.tactileClickable
 
 class MainActivity : FragmentActivity() {
@@ -82,12 +82,12 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (debuggable && intent.getBooleanExtra("demo", false)) {
-            val repo = (application as NagstamonApp).repository
+            val repo = (application as PulseApp).repository
             lifecycleScope.launch { repo.enableDemoMode() }
         }
         setContent {
-            NagstamonTheme {
-                NagstamonRoot(activity = this)
+            PulseTheme {
+                PulseRoot(activity = this)
             }
         }
         handleProblemIntent(intent)
@@ -107,7 +107,7 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun NagstamonRoot(
+private fun PulseRoot(
     activity: FragmentActivity,
     vm: MonitorViewModel = viewModel()
 ) {
@@ -120,7 +120,7 @@ private fun NagstamonRoot(
     var activeTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val lockEnabledNow = (context.applicationContext as NagstamonApp).settingsStore.settings.value.biometricLockEnabled
+    val lockEnabledNow = (context.applicationContext as PulseApp).settingsStore.settings.value.biometricLockEnabled
     var unlocked by remember { mutableStateOf(!lockEnabledNow) }
     var promptShowing by remember { mutableStateOf(false) }
     var lockUnavailable by remember { mutableStateOf(false) }
@@ -178,7 +178,7 @@ private fun NagstamonRoot(
     var stoppedAt by remember { mutableStateOf(0L) }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            val enabled = (context.applicationContext as NagstamonApp).settingsStore.settings.value.biometricLockEnabled
+            val enabled = (context.applicationContext as PulseApp).settingsStore.settings.value.biometricLockEnabled
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> if (!promptShowing) stoppedAt = System.currentTimeMillis()
                 androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {

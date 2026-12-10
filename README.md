@@ -1,4 +1,4 @@
-# Icinga Monitoring — Android
+# Icinga Pulse
 
 A native Android client for **Icinga 2**, in the spirit of [Nagstamon](https://nagstamon.de/): it polls one or more Icinga 2 masters over the REST API and raises Android notifications for **new HARD problems**, with anti-flap logic so you are not woken up by blips.
 

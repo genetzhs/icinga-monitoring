@@ -10,7 +10,7 @@ import android.graphics.Color
 import android.widget.RemoteViews
 import io.github.genetzhs.icingamonitor.LocaleHelper
 import io.github.genetzhs.icingamonitor.MainActivity
-import io.github.genetzhs.icingamonitor.NagstamonApp
+import io.github.genetzhs.icingamonitor.PulseApp
 import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.Severity
 import java.text.SimpleDateFormat
@@ -29,7 +29,7 @@ class NagstamonWidgetProvider : AppWidgetProvider() {
 
     companion object {
         fun updateAll(context: Context) {
-            val app = context.applicationContext as? NagstamonApp ?: return
+            val app = context.applicationContext as? PulseApp ?: return
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, NagstamonWidgetProvider::class.java))
             if (ids.isEmpty()) return

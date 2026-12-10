@@ -2,10 +2,10 @@
 <resources>
     <!-- MainActivity -->
     <string name="main_lock_setup_first">Ορίστε πρώτα κλείδωμα οθόνης ή δακτυλικό στη συσκευή</string>
-    <string name="main_biometric_title">Ξεκλείδωμα Nagstamon</string>
+    <string name="main_biometric_title">Ξεκλείδωμα Icinga Pulse</string>
     <string name="main_biometric_subtitle">Δακτυλικό αποτύπωμα ή PIN συσκευής</string>
     <string name="main_cancel">Άκυρο</string>
-    <string name="main_locked_title">Το Nagstamon είναι κλειδωμένο</string>
+    <string name="main_locked_title">Το Icinga Pulse είναι κλειδωμένο</string>
     <string name="main_lock_unavailable">Η συσκευή δεν έχει πλέον κλείδωμα οθόνης ή δακτυλικό.\nΟρίστε ένα για να ξεκλειδώσετε.</string>
     <string name="main_security_settings">Ρυθμίσεις ασφαλείας</string>
     <string name="main_unlock">Ξεκλείδωμα</string>
@@ -70,5 +70,5 @@
     <string name="vm_cert_fetching">Λήψη πιστοποιητικού…</string>
     <string name="vm_cert_fetched">Cert fetched — επιβεβαιώστε και αποθηκεύστε</string>
     <string name="vm_cert_err">Cert ERR: %s</string>
-    <string name="vm_test_notification_output">CRITICAL - Δοκιμαστική ειδοποίηση από τις Ρυθμίσεις του Nagstamon Mobile</string>
+    <string name="vm_test_notification_output">CRITICAL - Δοκιμαστική ειδοποίηση από τις Ρυθμίσεις του Icinga Pulse</string>
 </resources>

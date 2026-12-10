@@ -68,8 +68,8 @@
     <string name="settings_import">Εισαγωγή</string>
 
     <plurals name="settings_footer_masters">
-        <item quantity="one">Nagstamon Mobile · Icinga2 API :5665 · %d master</item>
-        <item quantity="other">Nagstamon Mobile · Icinga2 API :5665 · %d masters</item>
+        <item quantity="one">Icinga Pulse · Icinga2 API :5665 · %d master</item>
+        <item quantity="other">Icinga Pulse · Icinga2 API :5665 · %d masters</item>
     </plurals>
 
     <string name="settings_summary">Ειδοποιήσεις: %1$s · poll %2$s · min %3$d\'</string>

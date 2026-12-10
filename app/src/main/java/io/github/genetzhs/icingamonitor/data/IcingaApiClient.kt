@@ -132,7 +132,7 @@ class IcingaApiClient {
         master: MasterConfig,
         creds: MasterCredentials,
         problem: IcingaProblem,
-        comment: String = "Acknowledged from Nagstamon Mobile"
+        comment: String = "Acknowledged from Icinga Pulse"
     ): Result<Unit> = executeAction(
         master = master,
         creds = creds,
@@ -152,7 +152,7 @@ class IcingaApiClient {
         creds: MasterCredentials,
         problem: IcingaProblem,
         durationMinutes: Int = 60,
-        comment: String = "Scheduled downtime from Nagstamon Mobile"
+        comment: String = "Scheduled downtime from Icinga Pulse"
     ): Result<Unit> {
         val now = System.currentTimeMillis() / 1000L
         return executeAction(

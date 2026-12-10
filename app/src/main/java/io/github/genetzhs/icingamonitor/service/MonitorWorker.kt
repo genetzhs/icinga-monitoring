@@ -8,7 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import io.github.genetzhs.icingamonitor.NagstamonApp
+import io.github.genetzhs.icingamonitor.PulseApp
 import java.util.concurrent.TimeUnit
 
 class MonitorWorker(
@@ -17,7 +17,7 @@ class MonitorWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val app = applicationContext as NagstamonApp
+        val app = applicationContext as PulseApp
         return runCatching {
             app.repository.pollAll()
             Result.success()
@@ -47,7 +47,7 @@ class MonitorWorker(
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        val app = context.applicationContext as? NagstamonApp ?: return
+        val app = context.applicationContext as? PulseApp ?: return
         val cfg = app.settingsStore.settings.value
         if (cfg.useForegroundService) {
             MonitorForegroundService.start(context)

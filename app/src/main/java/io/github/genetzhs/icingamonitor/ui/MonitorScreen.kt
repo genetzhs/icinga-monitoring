@@ -583,7 +583,7 @@ private fun HeaderBar(
                 )
             }
             Text(
-                text = "Nagstamon",
+                text = stringResource(R.string.app_name),
                 color = CinematicColors.TextPrimary,
                 fontSize = 27.sp,
                 fontWeight = FontWeight.ExtraBold,

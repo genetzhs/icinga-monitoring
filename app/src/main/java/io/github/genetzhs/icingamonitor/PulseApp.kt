@@ -4,7 +4,7 @@ import android.app.Application
 import io.github.genetzhs.icingamonitor.data.MonitorRepository
 import io.github.genetzhs.icingamonitor.data.SettingsStore
 
-class NagstamonApp : Application() {
+class PulseApp : Application() {
     lateinit var settingsStore: SettingsStore
         private set
     lateinit var repository: MonitorRepository

@@ -7,7 +7,7 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.core.content.ContextCompat
 import io.github.genetzhs.icingamonitor.LocaleHelper
-import io.github.genetzhs.icingamonitor.NagstamonApp
+import io.github.genetzhs.icingamonitor.PulseApp
 import io.github.genetzhs.icingamonitor.R
 import io.github.genetzhs.icingamonitor.domain.Severity
 import kotlinx.coroutines.CoroutineScope
@@ -29,7 +29,7 @@ class MonitorForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         notifier = AlertNotifier(this)
-        val masterCount = (application as NagstamonApp).settingsStore.masters.value.size
+        val masterCount = (application as PulseApp).settingsStore.masters.value.size
         startForeground(
             AlertNotifier.FG_NOTIF_ID,
             notifier.buildForegroundNotification(
@@ -51,7 +51,7 @@ class MonitorForegroundService : Service() {
     }
 
     private fun startPollingLoop() {
-        val app = application as NagstamonApp
+        val app = application as PulseApp
         val repo = app.repository
 
         loopJob = serviceScope.launch {

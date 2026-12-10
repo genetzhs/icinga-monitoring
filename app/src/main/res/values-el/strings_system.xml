@@ -9,7 +9,7 @@
     <string name="notif_ch_unkn_name">Άγνωστες καταστάσεις</string>
     <string name="notif_ch_unkn_desc">Ειδοποιήσεις για UNKNOWN services (ενεργοποίηση στις Ρυθμίσεις)</string>
 
-    <string name="notif_fg_title_default">Nagstamon ενεργό</string>
+    <string name="notif_fg_title_default">Icinga Pulse ενεργό</string>
     <plurals name="notif_more_count">
         <item quantity="one">+%d ακόμη</item>
         <item quantity="other">+%d ακόμη</item>

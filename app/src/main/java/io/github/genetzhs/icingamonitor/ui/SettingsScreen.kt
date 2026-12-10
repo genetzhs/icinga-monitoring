@@ -143,7 +143,7 @@ fun SettingsScreen(
             onConfirm = { pw ->
                 exportPassword = pw
                 showExportDialog = false
-                exportLauncher.launch("nagstamon-backup.json")
+                exportLauncher.launch("icinga-pulse-backup.json")
             }
         )
     }

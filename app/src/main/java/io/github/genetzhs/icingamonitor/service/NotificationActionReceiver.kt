@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import io.github.genetzhs.icingamonitor.LocaleHelper
-import io.github.genetzhs.icingamonitor.NagstamonApp
+import io.github.genetzhs.icingamonitor.PulseApp
 import io.github.genetzhs.icingamonitor.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +17,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val key = intent.getStringExtra(AlertNotifier.EXTRA_PROBLEM_KEY) ?: return
-        val app = context.applicationContext as? NagstamonApp ?: return
+        val app = context.applicationContext as? PulseApp ?: return
         val notifId = intent.getIntExtra(EXTRA_NOTIF_ID, key.hashCode())
         val pending = goAsync()
 

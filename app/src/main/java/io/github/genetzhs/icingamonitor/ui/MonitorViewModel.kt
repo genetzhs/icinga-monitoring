@@ -6,7 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import io.github.genetzhs.icingamonitor.LocaleHelper
 import io.github.genetzhs.icingamonitor.R
 import androidx.lifecycle.viewModelScope
-import io.github.genetzhs.icingamonitor.NagstamonApp
+import io.github.genetzhs.icingamonitor.PulseApp
 import io.github.genetzhs.icingamonitor.domain.AlertSettings
 import io.github.genetzhs.icingamonitor.domain.IcingaProblem
 import io.github.genetzhs.icingamonitor.domain.MasterConfig
@@ -62,7 +62,7 @@ data class MonitorUiState(
 )
 
 class MonitorViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as NagstamonApp
+    private val app = application as PulseApp
     private val repo = app.repository
     private val store = app.settingsStore
 

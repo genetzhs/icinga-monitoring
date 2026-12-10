@@ -2,10 +2,10 @@
 <resources>
     <!-- MainActivity -->
     <string name="main_lock_setup_first">Set up a screen lock or fingerprint on the device first</string>
-    <string name="main_biometric_title">Unlock Nagstamon</string>
+    <string name="main_biometric_title">Unlock Icinga Pulse</string>
     <string name="main_biometric_subtitle">Fingerprint or device PIN</string>
     <string name="main_cancel">Cancel</string>
-    <string name="main_locked_title">Nagstamon Locked</string>
+    <string name="main_locked_title">Icinga Pulse Locked</string>
     <string name="main_lock_unavailable">The device no longer has a screen lock or fingerprint.\nSet one up to unlock.</string>
     <string name="main_security_settings">Security settings</string>
     <string name="main_unlock">Unlock</string>
@@ -70,5 +70,5 @@
     <string name="vm_cert_fetching">Fetching cert…</string>
     <string name="vm_cert_fetched">Cert fetched — confirm, then save</string>
     <string name="vm_cert_err">Cert ERR: %s</string>
-    <string name="vm_test_notification_output">CRITICAL - Test alert from Nagstamon Mobile Settings</string>
+    <string name="vm_test_notification_output">CRITICAL - Test alert from Icinga Pulse Settings</string>
 </resources>
