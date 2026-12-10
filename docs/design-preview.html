@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nagstamon Mobile — DayFlow Cinematic UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --stage: #05060A;
+      --bg: #07080D;
+      --glass: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.028));
+      --glass-solid: rgba(18, 19, 28, 0.78);
+      --edge: rgba(255, 255, 255, 0.10);
+      --edge-hi: rgba(255, 255, 255, 0.22);
+
+      --text: #F4F2FA;
+      --muted: #9893AE;
+      --faint: #5E5A72;
+
+      --violet: #8B5CF6;
+      --violet-hi: #B79CFF;
+      --magenta: #E85DCB;
+      --sky: #4FC3F7;
+      --mint: #45E3A5;
+
+      --down: #FF3B6B;
+      --crit: #F43F5E;
+      --warn: #FFB547;
+      --unkn: #A855F7;
+      --ok: #45E3A5;
+
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--stage);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 16px 26px;
+      gap: 16px;
+    }
+
+    /* Stage Controls */
+    .stage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--edge);
+      padding: 8px 14px;
+      border-radius: 18px;
+      max-width: 660px;
+      width: 100%;
+    }
+    .stage-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-right: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 12px var(--mint);
+    }
+    .stage-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--edge);
+      border-radius: 11px;
+      padding: 7px 12px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 160ms var(--ease-out), background 160ms ease, border-color 160ms ease;
+    }
+    .stage-btn:hover { background: rgba(255,255,255,0.10); border-color: var(--edge-hi); }
+    .stage-btn:active { transform: scale(0.97); }
+    .stage-btn.accent {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(232, 93, 203, 0.25));
+      border-color: rgba(183, 156, 255, 0.45);
+      color: #fff;
+      box-shadow: 0 6px 20px -6px rgba(139, 92, 246, 0.65);
+    }
+
+    /* DayFlow Cinematic Phone Shell */
+    .phone {
+      position: relative;
+      width: 382px;
+      height: 812px;
+      border-radius: 44px;
+      overflow: hidden;
+      background: var(--bg);
+      border: 1px solid var(--edge);
+      box-shadow:
+        0 40px 120px -30px rgba(139, 92, 246, 0.38),
+        0 0 0 8px #0E0F15,
+        0 0 0 9px #1D1E27;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Aurora + Film Grain */
+    .aurora {
+      position: absolute;
+      inset: -18% -30% auto;
+      height: 480px;
+      pointer-events: none;
+      filter: blur(62px);
+      opacity: 0.85;
+      z-index: 0;
+    }
+    .aurora i {
+      position: absolute;
+      border-radius: 50%;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    .aurora .orb-a {
+      width: 280px; height: 280px; left: -30px; top: 10px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.42), transparent 70%);
+    }
+    .aurora .orb-b {
+      width: 260px; height: 260px; right: -40px; top: 60px;
+      background: radial-gradient(circle, rgba(244, 63, 94, 0.26), transparent 70%);
+      animation-delay: -6s;
+    }
+    .aurora .orb-c {
+      width: 220px; height: 220px; left: 80px; top: 140px;
+      background: radial-gradient(circle, rgba(79, 195, 247, 0.18), transparent 70%);
+      animation-delay: -11s;
+    }
+    @keyframes drift {
+      to { transform: translate(28px, 34px) scale(1.14); }
+    }
+
+    .grain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.055;
+      mix-blend-mode: overlay;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Status Bar */
+    .statusbar {
+      position: relative;
+      z-index: 10;
+      padding: 14px 24px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .camera-pill {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #000;
+      border: 1px solid rgba(255,255,255,0.1);
+      position: absolute;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+    }
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Heads-up Push Banner */
+    .heads-up {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      background: linear-gradient(180deg, rgba(36, 26, 52, 0.96), rgba(16, 15, 26, 0.98));
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      border-radius: 22px;
+      padding: 12px 15px;
+      z-index: 50;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.72), 0 0 24px -6px rgba(244, 63, 94, 0.45);
+      transform: translateY(-140%);
+      opacity: 0;
+      transition: transform 300ms var(--ease-drawer), opacity 220ms ease;
+      cursor: pointer;
+    }
+    .heads-up.visible { transform: translateY(0); opacity: 1; }
+    .heads-up-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .heads-up-app {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--crit);
+    }
+    .heads-up-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .heads-up-body {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Scroll Viewport */
+    .scr {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 16px 104px;
+      scrollbar-width: none;
+    }
+    .scr::-webkit-scrollbar { display: none; }
+
+    /* Glass Base */
+    .glass {
+      background: var(--glass);
+      border: 1px solid var(--edge);
+      border-radius: 22px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 6px 2px 12px;
+    }
+    .eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--violet-hi);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 8px var(--mint);
+      position: relative;
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1px solid var(--mint);
+      opacity: 0.5;
+      animation: ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    @keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
+
+    .title-main {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin: 4px 0 0;
+      background: linear-gradient(95deg, #FFFFFF 20%, #D9CCFF 80%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sub-poll {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--edge);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: transform 160ms var(--ease-out), border-color 160ms ease;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn.spinning svg { animation: spin 650ms linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Hero Ring Card (DayFlow Signature) */
+    .hero {
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(120% 90% at 0% 0%, rgba(139, 92, 246, 0.26), transparent 60%);
+      pointer-events: none;
+    }
+    .hero-ring {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      flex: none;
+      display: grid;
+      place-items: center;
+    }
+    .hero-ring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+    .hero-ring .v {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .hero-ring .v strong {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+    .hero-ring .v span {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .hero-info {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .hero-info h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hero-info p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hero-bar {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .hero-bar i {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--violet), var(--magenta), var(--crit));
+      box-shadow: 0 0 14px rgba(232, 93, 203, 0.7);
+      transition: width 480ms var(--ease-out);
+    }
+
+    /* Master Rows (Full-Width — Zero Wrapping) */
+    .masters-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .master-row {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 160ms var(--ease-out), border-color 180ms ease, background 180ms ease;
+    }
+    .master-row:active { transform: scale(0.98); }
+    .master-row.active {
+      border-color: rgba(183, 156, 255, 0.55);
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.28), rgba(232, 93, 203, 0.10));
+      box-shadow: 0 10px 28px -12px rgba(139, 92, 246, 0.75), inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    .master-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    .master-host {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .master-ver {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-ring {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      flex: none;
+      display: grid;
+      place-items: center;
+    }
+    .mini-ring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+    .mini-ring span {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* 4 Severity Telemetry Rings */
+    .sev-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sev-tile {
+      padding: 10px 4px 9px;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 160ms var(--ease-out), border-color 180ms ease, background 180ms ease;
+    }
+    .sev-tile:active { transform: scale(0.95); }
+    .sev-ring {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+    }
+    .sev-ring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+    .ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 4.5;
+    }
+    .ring-arc {
+      fill: none;
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 520ms var(--ease-out), stroke 220ms ease;
+    }
+    .sev-num {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .sev-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .sev-tile[data-sev="DOWN"] .sev-num { color: var(--down); }
+    .sev-tile[data-sev="CRITICAL"] .sev-num { color: var(--crit); }
+    .sev-tile[data-sev="WARNING"] .sev-num { color: var(--warn); }
+    .sev-tile[data-sev="UNKNOWN"] .sev-num { color: var(--unkn); }
+
+    .sev-tile.selected[data-sev="DOWN"] { background: rgba(255, 59, 107, 0.16); border-color: rgba(255, 59, 107, 0.55); box-shadow: 0 8px 24px -10px rgba(255, 59, 107, 0.7); }
+    .sev-tile.selected[data-sev="CRITICAL"] { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.55); box-shadow: 0 8px 24px -10px rgba(244, 63, 94, 0.7); }
+    .sev-tile.selected[data-sev="WARNING"] { background: rgba(255, 181, 71, 0.16); border-color: rgba(255, 181, 71, 0.55); box-shadow: 0 8px 24px -10px rgba(255, 181, 71, 0.65); }
+    .sev-tile.selected[data-sev="UNKNOWN"] { background: rgba(168, 85, 247, 0.18); border-color: rgba(168, 85, 247, 0.55); box-shadow: 0 8px 24px -10px rgba(168, 85, 247, 0.7); }
+
+    /* Search & Filter Pills */
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 13px;
+      height: 40px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+    }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+    }
+    .search-box input::placeholder { color: var(--faint); }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter-pills::-webkit-scrollbar { display: none; }
+    .pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--edge);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 150ms var(--ease-out), background 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    .pill:active { transform: scale(0.95); }
+    .pill.on {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: rgba(183, 156, 255, 0.45);
+      color: #fff;
+      box-shadow: 0 0 14px -4px rgba(139, 92, 246, 0.6);
+    }
+
+    /* Problem Cards */
+    .problem-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .problem-card {
+      padding: 13px 14px 12px 16px;
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: cardEnter 280ms var(--ease-out) forwards;
+      transition: transform 160ms var(--ease-out), border-color 160ms ease;
+    }
+    @keyframes cardEnter {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .problem-card:active { transform: scale(0.98); }
+    .problem-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 12px;
+      bottom: 12px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+    }
+    .problem-card[data-sev="DOWN"]::before { background: var(--down); box-shadow: 0 0 12px var(--down); }
+    .problem-card[data-sev="CRITICAL"]::before { background: var(--crit); box-shadow: 0 0 12px var(--crit); }
+    .problem-card[data-sev="WARNING"]::before { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .problem-card[data-sev="UNKNOWN"]::before { background: var(--unkn); box-shadow: 0 0 12px var(--unkn); }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sev-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .sev-badge.DOWN { background: rgba(255,59,107,0.18); color: var(--down); }
+    .sev-badge.CRITICAL { background: rgba(244,63,94,0.18); color: var(--crit); }
+    .sev-badge.WARNING { background: rgba(255,181,71,0.16); color: var(--warn); }
+    .sev-badge.UNKNOWN { background: rgba(168,85,247,0.20); color: #C99BFF; }
+
+    .meta-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .meta-tag.ack {
+      background: rgba(79, 195, 247, 0.16);
+      color: var(--sky);
+    }
+    .duration {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card-host {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+      word-break: break-all;
+    }
+    .card-service {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #D2CDE4;
+      margin-bottom: 6px;
+    }
+    .card-output {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 10px;
+      color: var(--faint);
+      font-family: var(--font-mono);
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      margin-top: 8px;
+      border-style: dashed;
+    }
+    .empty-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 18px;
+      background: rgba(69, 227, 165, 0.16);
+      color: var(--mint);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 12px;
+      box-shadow: 0 0 24px -4px rgba(69, 227, 165, 0.5);
+    }
+    .empty-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .empty-sub { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    /* Settings */
+    .sec-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 16px 4px 8px;
+    }
+    .settings-card { overflow: hidden; }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .setting-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+    .switch {
+      width: 46px;
+      height: 27px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--edge);
+      position: relative;
+      cursor: pointer;
+      flex: none;
+      transition: background 200ms var(--ease-out), border-color 200ms ease;
+    }
+    .switch::after {
+      content: '';
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 220ms var(--ease-out);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+    .switch.on {
+      background: linear-gradient(135deg, var(--violet), var(--magenta));
+      border-color: rgba(183, 156, 255, 0.6);
+      box-shadow: 0 0 16px -3px rgba(139, 92, 246, 0.7);
+    }
+    .switch.on::after { transform: translateX(19px); }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid var(--edge);
+      margin-top: 10px;
+    }
+    .seg-opt {
+      padding: 7px 0;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
+    }
+    .seg-opt:active { transform: scale(0.96); }
+    .seg-opt.active {
+      background: rgba(139, 92, 246, 0.28);
+      color: #fff;
+    }
+
+    .test-btn {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--edge-hi);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      cursor: pointer;
+      flex: none;
+      transition: transform 150ms var(--ease-out), background 150ms ease;
+    }
+    .test-btn:active { transform: scale(0.95); }
+    .test-btn.ok {
+      background: rgba(69, 227, 165, 0.16);
+      border-color: rgba(69, 227, 165, 0.5);
+      color: var(--mint);
+    }
+
+    /* Floating Glass Bottom Dock (DayFlow Signature) */
+    .tabs {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      height: 66px;
+      border-radius: 26px;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      background: rgba(16, 16, 26, 0.78);
+      border: 1px solid var(--edge);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--faint);
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      padding: 8px 0;
+      transition: color 160ms ease, transform 160ms var(--ease-out);
+    }
+    .nav-item:active { transform: scale(0.94); }
+    .nav-item.active { color: #fff; }
+    .nav-item.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 20px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--violet-hi);
+      box-shadow: 0 0 12px var(--violet);
+    }
+
+    /* Cinematic Bottom Sheet */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 3, 8, 0.62);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+      z-index: 30;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      padding: 12px 18px 28px;
+      border-radius: 32px 32px 0 0;
+      background: linear-gradient(180deg, rgba(36, 30, 58, 0.96), rgba(14, 13, 22, 0.98));
+      border-top: 1px solid var(--edge-hi);
+      box-shadow: 0 -30px 80px -20px rgba(139, 92, 246, 0.55);
+      transform: translateY(100%);
+      transition: transform 320ms var(--ease-drawer);
+      max-height: 78%;
+      overflow-y: auto;
+    }
+    .sheet.open { transform: translateY(0); }
+    .grab {
+      width: 40px;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 14px;
+    }
+    .sheet-output {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--edge);
+      border-radius: 16px;
+      padding: 13px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 12px 0;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .kv-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .kv-k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .kv-v { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; margin-top: 3px; }
+    .primary-cta {
+      width: 100%;
+      height: 48px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(140deg, var(--violet), var(--magenta));
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 14px 32px -8px rgba(232, 93, 203, 0.65), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 160ms var(--ease-out);
+    }
+    .primary-cta:active { transform: scale(0.97); }
+
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Shared SVG Gradients -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="gradHero" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#8B5CF6" />
+        <stop offset="55%" stop-color="#E85DCB" />
+        <stop offset="100%" stop-color="#F43F5E" />
+      </linearGradient>
+      <linearGradient id="gradDown" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FF3B6B" />
+        <stop offset="100%" stop-color="#FF758F" />
+      </linearGradient>
+      <linearGradient id="gradCrit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#F43F5E" />
+        <stop offset="100%" stop-color="#E85DCB" />
+      </linearGradient>
+      <linearGradient id="gradWarn" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFB547" />
+        <stop offset="100%" stop-color="#FF7B54" />
+      </linearGradient>
+      <linearGradient id="gradUnkn" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#8B5CF6" />
+        <stop offset="100%" stop-color="#4FC3F7" />
+      </linearGradient>
+      <linearGradient id="gradOk" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#45E3A5" />
+        <stop offset="100%" stop-color="#4FC3F7" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Stage Toolbar -->
+  <div class="stage-bar">
+    <div class="stage-title">
+      <span class="stage-dot"></span>
+      Nagstamon Mobile · DayFlow Cinematic
+    </div>
+    <button class="stage-btn accent" id="btnSimulatePush">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Simulate Push
+    </button>
+    <button class="stage-btn" id="btnToggleEmpty">Empty State</button>
+  </div>
+
+  <!-- Phone Frame -->
+  <div class="phone">
+    <div class="aurora">
+      <i class="orb-a"></i>
+      <i class="orb-b"></i>
+      <i class="orb-c"></i>
+    </div>
+    <div class="grain"></div>
+    <div class="camera-pill"></div>
+
+    <!-- Heads-up Notification -->
+    <div class="heads-up" id="headsUp">
+      <div class="heads-up-top">
+        <span class="heads-up-app">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+          CRITICAL · icinga-master-1.example.com
+        </span>
+        <span>now</span>
+      </div>
+      <div class="heads-up-title">ns1.example.com ! DNS_UDP_53</div>
+      <div class="heads-up-body">CRITICAL - Socket timeout after 10s (HARD 3/3)</div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="statusbar">
+      <span>14:32</span>
+      <div class="status-right">
+        <span>5G</span>
+        <span>▮▮▮▮</span>
+        <span>94%</span>
+      </div>
+    </div>
+
+    <!-- MONITOR SCREEN -->
+    <div class="scr" id="viewMonitor">
+      <div class="header">
+        <div>
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            LIVE TELEMETRY
+          </div>
+          <div class="title-main">Nagstamon</div>
+          <div class="sub-poll" id="lastPollText">2 masters · synced 14s ago</div>
+        </div>
+        <button class="icon-btn" id="btnRefresh" title="Poll now">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+      </div>
+
+      <!-- Hero Ring Card -->
+      <div class="glass hero">
+        <div class="hero-ring">
+          <svg viewBox="0 0 84 84">
+            <circle class="ring-track" cx="42" cy="42" r="35" style="stroke-width:6.5" />
+            <circle class="ring-arc" id="heroArc" cx="42" cy="42" r="35"
+              style="stroke-width:6.5; stroke: url(#gradHero); filter: drop-shadow(0 0 10px rgba(232,93,203,0.6));"
+              stroke-dasharray="219.91" stroke-dashoffset="48" />
+          </svg>
+          <div class="v">
+            <strong id="heroCount">5</strong>
+            <span>ACTIVE</span>
+          </div>
+        </div>
+        <div class="hero-info">
+          <h3 id="heroTitle">5 Unhandled Alerts</h3>
+          <p id="heroSub">2 critical/down · 2 warn · 1 unknown</p>
+          <div class="hero-bar"><i id="heroBarFill" style="width: 40%"></i></div>
+        </div>
+      </div>
+
+      <!-- Full-Width Master Rows -->
+      <div class="masters-stack">
+        <button class="glass master-row" data-master="icinga-master-1.example.com">
+          <div class="master-left">
+            <span class="master-host">icinga-master-1.example.com</span>
+            <span class="master-ver">Icinga2 r2.x · :5665 · TLS pinned</span>
+          </div>
+          <div class="mini-ring">
+            <svg viewBox="0 0 38 38">
+              <circle class="ring-track" cx="19" cy="19" r="15" style="stroke-width:3.8" />
+              <circle class="ring-arc" id="ringMon02" cx="19" cy="19" r="15" style="stroke-width:3.8" stroke-dasharray="94.25" stroke-dashoffset="94.25" />
+            </svg>
+            <span id="countMon02">0</span>
+          </div>
+        </button>
+
+        <button class="glass master-row" data-master="icinga-master-2.example.com">
+          <div class="master-left">
+            <span class="master-host">icinga-master-2.example.com</span>
+            <span class="master-ver">Icinga2 r2.x · :5665 · TLS pinned</span>
+          </div>
+          <div class="mini-ring">
+            <svg viewBox="0 0 38 38">
+              <circle class="ring-track" cx="19" cy="19" r="15" style="stroke-width:3.8" />
+              <circle class="ring-arc" id="ringMy" cx="19" cy="19" r="15" style="stroke-width:3.8" stroke-dasharray="94.25" stroke-dashoffset="94.25" />
+            </svg>
+            <span id="countMy">0</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 4 Gradient Severity Rings -->
+      <div class="sev-grid">
+        <button class="glass sev-tile" data-sev="DOWN">
+          <div class="sev-ring">
+            <svg viewBox="0 0 48 48">
+              <circle class="ring-track" cx="24" cy="24" r="19" />
+              <circle class="ring-arc" id="ringDown" cx="24" cy="24" r="19" style="stroke:url(#gradDown); filter:drop-shadow(0 0 8px rgba(255,59,107,0.55));" stroke-dasharray="119.38" stroke-dashoffset="119.38" />
+            </svg>
+            <span class="sev-num" id="numDown">0</span>
+          </div>
+          <span class="sev-label">DOWN</span>
+        </button>
+
+        <button class="glass sev-tile" data-sev="CRITICAL">
+          <div class="sev-ring">
+            <svg viewBox="0 0 48 48">
+              <circle class="ring-track" cx="24" cy="24" r="19" />
+              <circle class="ring-arc" id="ringCrit" cx="24" cy="24" r="19" style="stroke:url(#gradCrit); filter:drop-shadow(0 0 8px rgba(244,63,94,0.55));" stroke-dasharray="119.38" stroke-dashoffset="119.38" />
+            </svg>
+            <span class="sev-num" id="numCrit">0</span>
+          </div>
+          <span class="sev-label">CRIT</span>
+        </button>
+
+        <button class="glass sev-tile" data-sev="WARNING">
+          <div class="sev-ring">
+            <svg viewBox="0 0 48 48">
+              <circle class="ring-track" cx="24" cy="24" r="19" />
+              <circle class="ring-arc" id="ringWarn" cx="24" cy="24" r="19" style="stroke:url(#gradWarn); filter:drop-shadow(0 0 8px rgba(255,181,71,0.45));" stroke-dasharray="119.38" stroke-dashoffset="119.38" />
+            </svg>
+            <span class="sev-num" id="numWarn">0</span>
+          </div>
+          <span class="sev-label">WARN</span>
+        </button>
+
+        <button class="glass sev-tile" data-sev="UNKNOWN">
+          <div class="sev-ring">
+            <svg viewBox="0 0 48 48">
+              <circle class="ring-track" cx="24" cy="24" r="19" />
+              <circle class="ring-arc" id="ringUnkn" cx="24" cy="24" r="19" style="stroke:url(#gradUnkn); filter:drop-shadow(0 0 8px rgba(139,92,246,0.55));" stroke-dasharray="119.38" stroke-dashoffset="119.38" />
+            </svg>
+            <span class="sev-num" id="numUnkn">0</span>
+          </div>
+          <span class="sev-label">UNKN</span>
+        </button>
+      </div>
+
+      <!-- Search -->
+      <div class="glass search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(152,147,174,0.75)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="searchInput" placeholder="Search host, service, or output..." />
+      </div>
+
+      <!-- Quick Filter Pills -->
+      <div class="filter-pills">
+        <button class="pill on" id="pillHideAck">Hide Ack/Downtime</button>
+        <button class="pill on" id="pillHardOnly">HARD only</button>
+        <button class="pill" id="pillResetFilters">Reset filters</button>
+      </div>
+
+      <!-- Problem Cards -->
+      <div class="problem-list" id="problemList"></div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div class="scr hidden" id="viewSettings">
+      <div class="header">
+        <div>
+          <div class="eyebrow">CONFIGURATION</div>
+          <div class="title-main">Settings</div>
+          <div class="sub-poll">Icinga2 API (:5665) · Read-only</div>
+        </div>
+      </div>
+
+      <div class="sec-label">Icinga2 Masters</div>
+      <div class="glass settings-card">
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">icinga-master-1.example.com:5665</div>
+            <div class="setting-desc">Icinga CA pinned · r2.x · user: nagstamon-ro</div>
+          </div>
+          <button class="test-btn" onclick="testConn(this)">Test</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">icinga-master-2.example.com:5665</div>
+            <div class="setting-desc">Icinga CA pinned · r2.x · user: nagstamon-ro</div>
+          </div>
+          <button class="test-btn" onclick="testConn(this)">Test</button>
+        </div>
+      </div>
+
+      <div class="sec-label">Notification Channels</div>
+      <div class="glass settings-card">
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Critical &amp; Host Down</div>
+            <div class="setting-desc">High-priority alert on HARD CRITICAL / DOWN</div>
+          </div>
+          <div class="switch on" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Warnings</div>
+            <div class="setting-desc">Also notify when a service enters HARD WARNING</div>
+          </div>
+          <div class="switch" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Unknown</div>
+            <div class="setting-desc">Also notify when a service enters HARD UNKNOWN</div>
+          </div>
+          <div class="switch" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Ignore Ack &amp; Downtime</div>
+            <div class="setting-desc">Suppress alerts for acknowledged / scheduled items</div>
+          </div>
+          <div class="switch on" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Include SOFT states</div>
+            <div class="setting-desc">Notify immediately before max_check_attempts</div>
+          </div>
+          <div class="switch" onclick="toggleSwitch(this)"></div>
+        </div>
+      </div>
+
+      <div class="sec-label">Polling &amp; Anti-Flap</div>
+      <div class="glass settings-card">
+        <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+          <div>
+            <div class="setting-title">Background Poll Interval</div>
+            <div class="setting-desc">Foreground Service (1m–5m) or WorkManager (15m)</div>
+          </div>
+          <div class="segmented">
+            <button class="seg-opt" onclick="selectSeg(this)">1 min</button>
+            <button class="seg-opt active" onclick="selectSeg(this)">2 min</button>
+            <button class="seg-opt" onclick="selectSeg(this)">15 min</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+          <div>
+            <div class="setting-title">Confirmation Polls</div>
+            <div class="setting-desc">Require consecutive polls before firing notification</div>
+          </div>
+          <div class="segmented" style="grid-template-columns:1fr 1fr;">
+            <button class="seg-opt" onclick="selectSeg(this)">1 poll</button>
+            <button class="seg-opt active" onclick="selectSeg(this)">2 polls (anti-flap)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Glass Bottom Dock -->
+    <nav class="tabs">
+      <button class="nav-item active" id="navMonitor">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Monitor
+      </button>
+      <button class="nav-item" id="navSettings">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <!-- Detail Bottom Sheet -->
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="sheet" id="detailSheet">
+      <div class="grab"></div>
+      <div class="badges" id="sheetBadges" style="margin-bottom:8px;"></div>
+      <div class="card-host" id="sheetHost" style="font-size:16px;"></div>
+      <div class="card-service" id="sheetService" style="font-size:13px;"></div>
+      <div class="sheet-output" id="sheetOutput"></div>
+      <div class="kv-grid" id="sheetKv"></div>
+      <button class="primary-cta" id="sheetOpenWeb">
+        Open in IcingaWeb2
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const MOCK_PROBLEMS = [
+      {
+        id: 1,
+        master: 'icinga-master-1.example.com',
+        host: 'ns1.example.com',
+        service: 'DNS_UDP_53',
+        sev: 'CRITICAL',
+        stateType: 'HARD',
+        attempt: '3/3',
+        duration: '14m',
+        ack: false,
+        downtime: false,
+        lastCheck: '14:31:48',
+        output: 'CRITICAL - Socket timeout after 10 seconds querying SOA for example.com @ 192.0.2.10:53'
+      },
+      {
+        id: 2,
+        master: 'icinga-master-2.example.com',
+        host: 'vps-418.example.com',
+        service: 'Host Check',
+        sev: 'DOWN',
+        stateType: 'HARD',
+        attempt: '5/5',
+        duration: '42m',
+        ack: false,
+        downtime: false,
+        lastCheck: '14:31:12',
+        output: 'PING CRITICAL - Packet loss = 100%, RTA = 0.00 ms (host unreachable from icinga-master-2.example.com)'
+      },
+      {
+        id: 3,
+        master: 'icinga-master-1.example.com',
+        host: 'mail03.example.com',
+        service: 'Postfix Queue',
+        sev: 'WARNING',
+        stateType: 'HARD',
+        attempt: '3/3',
+        duration: '1h 08m',
+        ack: false,
+        downtime: false,
+        lastCheck: '14:30:55',
+        output: 'WARNING - 284 messages in deferred queue (warn threshold: 200, crit: 500)'
+      },
+      {
+        id: 4,
+        master: 'icinga-master-2.example.com',
+        host: 'plesk12.example.com',
+        service: 'SSL_Cert_Expiry',
+        sev: 'WARNING',
+        stateType: 'HARD',
+        attempt: '2/2',
+        duration: '3h 20m',
+        ack: false,
+        downtime: false,
+        lastCheck: '14:29:10',
+        output: 'WARNING - Certificate for mail.example.org expires in 11 days (2026-12-20)'
+      },
+      {
+        id: 5,
+        master: 'icinga-master-1.example.com',
+        host: 'db-replica02.example.com',
+        service: 'MySQL_Replication_Lag',
+        sev: 'UNKNOWN',
+        stateType: 'HARD',
+        attempt: '3/3',
+        duration: '19m',
+        ack: false,
+        downtime: false,
+        lastCheck: '14:31:02',
+        output: 'UNKNOWN - NRPE: Command timed out after 30 seconds while reading SHOW SLAVE STATUS'
+      },
+      {
+        id: 6,
+        master: 'icinga-master-1.example.com',
+        host: 'web19.example.com',
+        service: 'HTTP_Load_Time',
+        sev: 'CRITICAL',
+        stateType: 'SOFT',
+        attempt: '1/3',
+        duration: '1m',
+        ack: false,
+        downtime: false,
+        lastCheck: '14:31:50',
+        output: 'CRITICAL - HTTP/1.1 502 Bad Gateway - 5.124s response time'
+      },
+      {
+        id: 7,
+        master: 'icinga-master-2.example.com',
+        host: 'backup01.example.com',
+        service: 'Disk_/backup',
+        sev: 'WARNING',
+        stateType: 'HARD',
+        attempt: '3/3',
+        duration: '6h 15m',
+        ack: true,
+        downtime: false,
+        lastCheck: '14:30:01',
+        output: 'WARNING - /backup free space: 8% (160 GB / 2.0 TB) — ACK by admin'
+      }
+    ];
+
+    const state = {
+      master: null,
+      sev: null,
+      search: '',
+      hideAck: true,
+      hardOnly: true,
+      emptyDemo: false
+    };
+
+    const sevOrder = { DOWN: 0, CRITICAL: 1, WARNING: 2, UNKNOWN: 3 };
+
+    function setRing(elId, count, total, circum, strokeUrl) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const ratio = total > 0 ? Math.max(count > 0 ? 0.16 : 0, count / total) : 0;
+      el.style.strokeDashoffset = (circum * (1 - ratio)).toFixed(2);
+      if (strokeUrl) el.style.stroke = strokeUrl;
+    }
+
+    function worstGrad(list) {
+      if (list.length === 0) return 'url(#gradOk)';
+      if (list.some(p => p.sev === 'DOWN')) return 'url(#gradDown)';
+      if (list.some(p => p.sev === 'CRITICAL')) return 'url(#gradCrit)';
+      if (list.some(p => p.sev === 'WARNING')) return 'url(#gradWarn)';
+      return 'url(#gradUnkn)';
+    }
+
+    function getFiltered() {
+      if (state.emptyDemo) return [];
+      return MOCK_PROBLEMS
+        .filter(p => !state.hideAck || (!p.ack && !p.downtime))
+        .filter(p => !state.hardOnly || p.stateType === 'HARD')
+        .filter(p => !state.master || p.master === state.master)
+        .filter(p => !state.sev || p.sev === state.sev)
+        .filter(p => {
+          if (!state.search) return true;
+          const q = state.search.toLowerCase();
+          return p.host.toLowerCase().includes(q) ||
+                 p.service.toLowerCase().includes(q) ||
+                 p.output.toLowerCase().includes(q);
+        })
+        .sort((a, b) => sevOrder[a.sev] - sevOrder[b.sev]);
+    }
+
+    function render() {
+      const base = state.emptyDemo ? [] : MOCK_PROBLEMS
+        .filter(p => !state.hideAck || (!p.ack && !p.downtime))
+        .filter(p => !state.hardOnly || p.stateType === 'HARD');
+
+      const mon02List = base.filter(p => p.master === 'icinga-master-1.example.com');
+      const myList = base.filter(p => p.master === 'icinga-master-2.example.com');
+      document.getElementById('countMon02').textContent = mon02List.length;
+      document.getElementById('countMy').textContent = myList.length;
+
+      setRing('ringMon02', mon02List.length || 1, Math.max(base.length, 1), 94.25, worstGrad(mon02List));
+      setRing('ringMy', myList.length || 1, Math.max(base.length, 1), 94.25, worstGrad(myList));
+
+      const byMaster = state.master ? base.filter(p => p.master === state.master) : base;
+      const cDown = byMaster.filter(p => p.sev === 'DOWN').length;
+      const cCrit = byMaster.filter(p => p.sev === 'CRITICAL').length;
+      const cWarn = byMaster.filter(p => p.sev === 'WARNING').length;
+      const cUnkn = byMaster.filter(p => p.sev === 'UNKNOWN').length;
+      const total = byMaster.length;
+
+      // Hero Ring
+      document.getElementById('heroCount').textContent = total;
+      const heroArc = document.getElementById('heroArc');
+      if (total === 0) {
+        heroArc.style.stroke = 'url(#gradOk)';
+        heroArc.style.strokeDashoffset = '0';
+        document.getElementById('heroTitle').textContent = 'All Systems Nominal';
+        document.getElementById('heroSub').textContent = 'monitor02 & icinga-master-2.example.com healthy';
+        document.getElementById('heroBarFill').style.width = '100%';
+        document.getElementById('heroBarFill').style.background = 'linear-gradient(90deg, var(--mint), var(--sky))';
+      } else {
+        heroArc.style.stroke = 'url(#gradHero)';
+        const critRatio = Math.min(1, Math.max(0.22, (cDown + cCrit) / Math.max(total, 1)));
+        heroArc.style.strokeDashoffset = (219.91 * (1 - critRatio)).toFixed(2);
+        document.getElementById('heroTitle').textContent = `${total} Unhandled Alert${total === 1 ? '' : 's'}`;
+        document.getElementById('heroSub').textContent = `${cDown + cCrit} crit/down · ${cWarn} warn · ${cUnkn} unkn`;
+        document.getElementById('heroBarFill').style.width = `${Math.round(critRatio * 100)}%`;
+        document.getElementById('heroBarFill').style.background = 'linear-gradient(90deg, var(--violet), var(--magenta), var(--crit))';
+      }
+
+      document.getElementById('numDown').textContent = cDown;
+      document.getElementById('numCrit').textContent = cCrit;
+      document.getElementById('numWarn').textContent = cWarn;
+      document.getElementById('numUnkn').textContent = cUnkn;
+
+      setRing('ringDown', cDown, total, 119.38);
+      setRing('ringCrit', cCrit, total, 119.38);
+      setRing('ringWarn', cWarn, total, 119.38);
+      setRing('ringUnkn', cUnkn, total, 119.38);
+
+      const items = getFiltered();
+      const listEl = document.getElementById('problemList');
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="glass empty-state">
+            <div class="empty-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="empty-title">All clear across 2 masters</div>
+            <div class="empty-sub">No matching unhandled problems.<br/>monitor02 &amp; icinga-master-2.example.com are nominal.</div>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = items.map((p, idx) => `
+        <div class="glass problem-card" style="animation-delay:${Math.min(idx * 35, 175)}ms" data-sev="${p.sev}" onclick="openDetail(${p.id})">
+          <div class="card-top">
+            <div class="badges">
+              <span class="sev-badge ${p.sev}">${p.sev}</span>
+              <span class="meta-tag">${p.stateType} ${p.attempt}</span>
+              ${p.ack ? '<span class="meta-tag ack">ACK</span>' : ''}
+            </div>
+            <span class="duration">${p.duration}</span>
+          </div>
+          <div class="card-host">${p.host}</div>
+          <div class="card-service">${p.service}</div>
+          <div class="card-output">${p.output}</div>
+          <div class="card-footer">
+            <span>${p.master}</span>
+            <span>checked ${p.lastCheck}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openDetail(id) {
+      const p = MOCK_PROBLEMS.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('sheetBadges').innerHTML = `
+        <span class="sev-badge ${p.sev}">${p.sev}</span>
+        <span class="meta-tag">${p.stateType} ${p.attempt}</span>
+        <span class="meta-tag">${p.duration}</span>
+      `;
+      document.getElementById('sheetHost').textContent = p.host;
+      document.getElementById('sheetService').textContent = p.service;
+      document.getElementById('sheetOutput').textContent = p.output;
+      document.getElementById('sheetKv').innerHTML = `
+        <div class="kv-item"><div class="kv-k">Master</div><div class="kv-v">${p.master}</div></div>
+        <div class="kv-item"><div class="kv-k">Last Check</div><div class="kv-v">${p.lastCheck}</div></div>
+        <div class="kv-item"><div class="kv-k">Acknowledged</div><div class="kv-v">${p.ack ? 'Yes' : 'No'}</div></div>
+        <div class="kv-item"><div class="kv-k">Downtime</div><div class="kv-v">${p.downtime ? 'Active' : 'None'}</div></div>
+      `;
+      document.getElementById('sheetOpenWeb').onclick = () => {
+        alert(`Opens:\nhttps://${p.master}/icingaweb2/monitoring/host/show?host=${p.host}`);
+      };
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('detailSheet').classList.add('open');
+    }
+
+    function closeDetail() {
+      document.getElementById('sheetBackdrop').classList.remove('open');
+      document.getElementById('detailSheet').classList.remove('open');
+    }
+    document.getElementById('sheetBackdrop').addEventListener('click', closeDetail);
+
+    document.querySelectorAll('.master-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.master;
+        state.master = state.master === m ? null : m;
+        document.querySelectorAll('.master-row').forEach(b => b.classList.toggle('active', b.dataset.master === state.master));
+        render();
+      });
+    });
+
+    document.querySelectorAll('.sev-tile').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = btn.dataset.sev;
+        state.sev = state.sev === s ? null : s;
+        document.querySelectorAll('.sev-tile').forEach(b => b.classList.toggle('selected', b.dataset.sev === state.sev));
+        render();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; render(); });
+    document.getElementById('pillHideAck').addEventListener('click', function () { state.hideAck = !state.hideAck; this.classList.toggle('on', state.hideAck); render(); });
+    document.getElementById('pillHardOnly').addEventListener('click', function () { state.hardOnly = !state.hardOnly; this.classList.toggle('on', state.hardOnly); render(); });
+    document.getElementById('pillResetFilters').addEventListener('click', () => {
+      state.master = null; state.sev = null; state.search = ''; state.emptyDemo = false;
+      document.getElementById('searchInput').value = '';
+      document.querySelectorAll('.master-row').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.sev-tile').forEach(b => b.classList.remove('selected'));
+      render();
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', function () {
+      this.classList.add('spinning');
+      document.getElementById('lastPollText').textContent = 'Polling 2 masters…';
+      setTimeout(() => {
+        this.classList.remove('spinning');
+        document.getElementById('lastPollText').textContent = '2 masters · synced just now';
+      }, 750);
+    });
+
+    const viewMonitor = document.getElementById('viewMonitor');
+    const viewSettings = document.getElementById('viewSettings');
+    const navMonitor = document.getElementById('navMonitor');
+    const navSettings = document.getElementById('navSettings');
+
+    navMonitor.addEventListener('click', () => {
+      viewMonitor.classList.remove('hidden'); viewSettings.classList.add('hidden');
+      navMonitor.classList.add('active'); navSettings.classList.remove('active');
+    });
+    navSettings.addEventListener('click', () => {
+      viewSettings.classList.remove('hidden'); viewMonitor.classList.add('hidden');
+      navSettings.classList.add('active'); navMonitor.classList.remove('active');
+    });
+
+    function toggleSwitch(el) { el.classList.toggle('on'); }
+    function selectSeg(el) {
+      el.parentElement.querySelectorAll('.seg-opt').forEach(o => o.classList.remove('active'));
+      el.classList.add('active');
+    }
+    function testConn(btn) {
+      btn.textContent = 'Testing…';
+      setTimeout(() => { btn.textContent = 'OK · 42ms'; btn.classList.add('ok'); }, 500);
+    }
+
+    let pushTimer;
+    document.getElementById('btnSimulatePush').addEventListener('click', () => {
+      const hu = document.getElementById('headsUp');
+      hu.classList.add('visible');
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => hu.classList.remove('visible'), 4200);
+    });
+    document.getElementById('headsUp').addEventListener('click', () => {
+      document.getElementById('headsUp').classList.remove('visible');
+      navMonitor.click();
+      openDetail(1);
+    });
+    document.getElementById('btnToggleEmpty').addEventListener('click', function () {
+      state.emptyDemo = !state.emptyDemo;
+      this.textContent = state.emptyDemo ? 'Show Problems' : 'Empty State';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

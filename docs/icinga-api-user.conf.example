@@ -1,0 +1,27 @@
+/*
+ * Example read-only API user for the mobile app.
+ * Put it in /etc/icinga2/conf.d/api-users.conf (or any file included by your zone),
+ * generate a strong password (e.g. `openssl rand -hex 20`), then:
+ *
+ *   icinga2 daemon -C && systemctl reload icinga2
+ *
+ * Read-only permissions are enough for monitoring + notifications.
+ */
+object ApiUser "icinga-monitor-mobile" {
+  password = "CHANGE_ME"
+  permissions = [
+    "objects/query/Host",
+    "objects/query/Service",
+    "objects/query/Downtime",
+    "status/query"
+  ]
+}
+
+/*
+ * Optional — only if you want the ACK / Downtime / Recheck buttons in the detail sheet.
+ * Without these the buttons fail with HTTP 403 and nothing changes on the master.
+ *
+ *   "actions/acknowledge-problem",
+ *   "actions/schedule-downtime",
+ *   "actions/reschedule-check"
+ */

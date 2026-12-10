@@ -1,0 +1,379 @@
+package io.github.genetzhs.icingamonitor.data
+
+import android.content.Context
+import io.github.genetzhs.icingamonitor.domain.AlertEvent
+import io.github.genetzhs.icingamonitor.domain.AlertSettings
+import io.github.genetzhs.icingamonitor.domain.EventType
+import io.github.genetzhs.icingamonitor.domain.IcingaProblem
+import io.github.genetzhs.icingamonitor.domain.MasterConfig
+import io.github.genetzhs.icingamonitor.domain.MasterStatus
+import io.github.genetzhs.icingamonitor.domain.PollSnapshot
+import io.github.genetzhs.icingamonitor.domain.Severity
+import io.github.genetzhs.icingamonitor.service.AlertNotifier
+import io.github.genetzhs.icingamonitor.widget.NagstamonWidgetProvider
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.Calendar
+
+class MonitorRepository(
+    context: Context,
+    val settingsStore: SettingsStore
+) {
+    private val appContext = context.applicationContext
+    val apiClient = IcingaApiClient()
+    private val notifier = AlertNotifier(appContext)
+
+    private val _snapshot = MutableStateFlow(PollSnapshot())
+    val snapshot: StateFlow<PollSnapshot> = _snapshot.asStateFlow()
+
+    private val pollMutex = Mutex()
+
+    /** Debug-only: serve fictional data instead of contacting the masters. */
+    @Volatile
+    var demoMode = false
+        private set
+
+    suspend fun enableDemoMode() {
+        demoMode = true
+        settingsStore.clearEvents()
+        settingsStore.appendEvents(DemoData.events(settingsStore.masters.value))
+        pollAll(notifyOnNew = false)
+    }
+
+    // Anti-flap tracking across polls (persisted so restarts never re-fire seen alerts)
+    private var hasBaseline = settingsStore.hasBaselineSaved()
+    private val pendingNewCounts = mutableMapOf<String, Int>()
+    private val pendingClearCounts = mutableMapOf<String, Int>()
+    private val alertedKeys = settingsStore.loadAlertedKeys().toMutableSet()
+    private val escalatedKeys = mutableSetOf<String>()
+    private val lastKnownProblems = mutableMapOf<String, IcingaProblem>()
+
+    // Master unreachable tracking
+    private val masterFailCounts = mutableMapOf<String, Int>()
+    private val alertedDownMasters = mutableSetOf<String>()
+
+    suspend fun pollAll(notifyOnNew: Boolean = true): PollSnapshot = pollMutex.withLock {
+        if (demoMode) {
+            val demo = DemoData.snapshot(settingsStore.masters.value)
+            _snapshot.value = demo
+            return@withLock demo
+        }
+        _snapshot.value = _snapshot.value.copy(isPolling = true)
+
+        val masters = settingsStore.masters.value.filter { it.enabled }
+        val masterMap = masters.associateBy { it.id }
+        val alertSettings = settingsStore.settings.value
+        val exclusionRegex = alertSettings.exclusionRegex.trim()
+            .takeIf { it.isNotEmpty() }
+            ?.let { runCatching { Regex(it, RegexOption.IGNORE_CASE) }.getOrNull() }
+
+        val results = coroutineScope {
+            masters.map { master ->
+                async {
+                    val creds = settingsStore.getCredentials(master.id)
+                    if (creds.username.isBlank() || creds.password.isBlank()) {
+                        master to Result.failure<IcingaApiClient.FetchResult>(
+                            IllegalStateException("Credentials not set")
+                        )
+                    } else {
+                        master to runCatching {
+                            apiClient.fetchProblems(master, creds, exclusionRegex)
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+
+        val allProblems = mutableListOf<IcingaProblem>()
+        val statuses = mutableMapOf<String, MasterStatus>()
+
+        for ((master, res) in results) {
+            res.onSuccess { fetchRes ->
+                allProblems += fetchRes.problems
+                statuses[master.id] = MasterStatus(
+                    masterId = master.id,
+                    masterHost = master.host,
+                    isReachable = true,
+                    latencyMs = fetchRes.latencyMs,
+                    lastSuccessEpochSec = System.currentTimeMillis() / 1000L
+                )
+            }.onFailure { err ->
+                statuses[master.id] = MasterStatus(
+                    masterId = master.id,
+                    masterHost = master.host,
+                    isReachable = false,
+                    error = err.message ?: "Connection failed",
+                    lastSuccessEpochSec = _snapshot.value.masterStatuses[master.id]?.lastSuccessEpochSec ?: 0L
+                )
+            }
+        }
+
+        val sortedProblems = allProblems.sortedWith(
+            compareBy<IcingaProblem> { it.severity.rank }
+                .thenBy { it.lastStateChangeEpochSec }
+        )
+
+        sortedProblems.forEach { lastKnownProblems[it.key] = it }
+
+        val nowSec = System.currentTimeMillis() / 1000L
+        val snap = PollSnapshot(
+            problems = sortedProblems,
+            masterStatuses = statuses,
+            lastPollEpochSec = nowSec,
+            isPolling = false
+        )
+        _snapshot.value = snap
+
+        evaluateMasterHealth(statuses, alertSettings, nowSec, notifyOnNew)
+
+        if (notifyOnNew) {
+            evaluateNotifications(sortedProblems, statuses, masterMap, alertSettings, nowSec)
+        } else {
+            val eligibleKeys = filterEligible(sortedProblems, masterMap, alertSettings).map { it.key }.toSet()
+            if (alertedKeys.addAll(eligibleKeys)) {
+                settingsStore.saveAlertedKeys(alertedKeys)
+            }
+            if (!hasBaseline) {
+                hasBaseline = true
+                settingsStore.markBaselineSaved()
+            }
+        }
+
+        NagstamonWidgetProvider.updateAll(appContext)
+        snap
+    }
+
+    suspend fun acknowledgeProblem(problem: IcingaProblem): Result<Unit> {
+        val master = settingsStore.masters.value.firstOrNull { it.id == problem.masterId }
+            ?: return Result.failure(IllegalStateException("Master not found"))
+        val creds = settingsStore.getCredentials(master.id)
+        val res = apiClient.acknowledgeProblem(master, creds, problem)
+        if (res.isSuccess) pollAll(notifyOnNew = false)
+        return res
+    }
+
+    suspend fun scheduleDowntime(problem: IcingaProblem, minutes: Int): Result<Unit> {
+        val master = settingsStore.masters.value.firstOrNull { it.id == problem.masterId }
+            ?: return Result.failure(IllegalStateException("Master not found"))
+        val creds = settingsStore.getCredentials(master.id)
+        val res = apiClient.scheduleDowntime(master, creds, problem, minutes)
+        if (res.isSuccess) pollAll(notifyOnNew = false)
+        return res
+    }
+
+    suspend fun rescheduleCheck(problem: IcingaProblem): Result<Unit> {
+        val master = settingsStore.masters.value.firstOrNull { it.id == problem.masterId }
+            ?: return Result.failure(IllegalStateException("Master not found"))
+        val creds = settingsStore.getCredentials(master.id)
+        val res = apiClient.rescheduleCheck(master, creds, problem)
+        if (res.isSuccess) pollAll(notifyOnNew = false)
+        return res
+    }
+
+    private fun isInQuietHours(cfg: AlertSettings): Boolean {
+        if (!cfg.quietHoursEnabled) return false
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val start = cfg.quietStartHour
+        val end = cfg.quietEndHour
+        return if (start <= end) {
+            hour in start until end
+        } else {
+            hour >= start || hour < end
+        }
+    }
+
+    private fun evaluateMasterHealth(
+        statuses: Map<String, MasterStatus>,
+        cfg: AlertSettings,
+        nowSec: Long,
+        notifyOnNew: Boolean
+    ) {
+        val newEvents = mutableListOf<AlertEvent>()
+        for ((id, st) in statuses) {
+            if (st.isReachable) {
+                masterFailCounts.remove(id)
+                if (alertedDownMasters.remove(id)) {
+                    newEvents += AlertEvent(
+                        id = "mup_${id}_$nowSec",
+                        timestampEpochSec = nowSec,
+                        type = EventType.MASTER_UP,
+                        title = st.masterHost,
+                        subtitle = "Master connectivity restored (${st.latencyMs}ms)",
+                        masterHost = st.masterHost,
+                        severityLabel = "OK"
+                    )
+                }
+            } else {
+                val fails = (masterFailCounts[id] ?: 0) + 1
+                masterFailCounts[id] = fails
+                if (fails >= 3 && alertedDownMasters.add(id)) {
+                    val errText = st.error ?: "Unreachable"
+                    if (notifyOnNew) {
+                        notifier.notifyMasterUnreachable(st.masterHost, errText)
+                        apiClient.sendPushRelay(
+                            cfg.pushRelayUrl,
+                            "MASTER UNREACHABLE · ${st.masterHost}",
+                            errText,
+                            highPriority = true
+                        )
+                    }
+                    newEvents += AlertEvent(
+                        id = "mdn_${id}_$nowSec",
+                        timestampEpochSec = nowSec,
+                        type = EventType.MASTER_DOWN,
+                        title = st.masterHost,
+                        subtitle = errText,
+                        masterHost = st.masterHost,
+                        severityLabel = "DOWN"
+                    )
+                }
+            }
+        }
+        settingsStore.appendEvents(newEvents)
+    }
+
+    private fun filterEligible(
+        problems: List<IcingaProblem>,
+        masterMap: Map<String, MasterConfig>,
+        cfg: AlertSettings
+    ): List<IcingaProblem> =
+        problems.filter { p ->
+            val m = masterMap[p.masterId]
+            val allowCrit = m?.notifyCriticalDownOverride ?: cfg.notifyCriticalDown
+            val allowWarn = m?.notifyWarningOverride ?: cfg.notifyWarning
+            val allowUnkn = m?.notifyUnknownOverride ?: cfg.notifyUnknown
+
+            val sevOk = when (p.severity) {
+                Severity.DOWN, Severity.CRITICAL -> allowCrit
+                Severity.WARNING -> allowWarn
+                Severity.UNKNOWN -> allowUnkn
+            }
+            val stateOk = cfg.includeSoftStates || p.isHard
+            val ackOk = !cfg.ignoreAckAndDowntime || (!p.isAcknowledged && !p.inDowntime)
+            sevOk && stateOk && ackOk
+        }
+
+    private fun evaluateNotifications(
+        problems: List<IcingaProblem>,
+        statuses: Map<String, MasterStatus>,
+        masterMap: Map<String, MasterConfig>,
+        cfg: AlertSettings,
+        nowSec: Long
+    ) {
+        val eligible = filterEligible(problems, masterMap, cfg)
+        val eligibleKeys = eligible.map { it.key }.toSet()
+
+        if (!hasBaseline) {
+            hasBaseline = true
+            settingsStore.markBaselineSaved()
+            alertedKeys.addAll(eligibleKeys)
+            settingsStore.saveAlertedKeys(alertedKeys)
+            return
+        }
+
+        val reachableMasterIds = statuses.values.filter { it.isReachable }.map { it.masterId }.toSet()
+        pendingNewCounts.keys.retainAll(eligibleKeys)
+
+        val newEvents = mutableListOf<AlertEvent>()
+        val keysToRemove = mutableListOf<String>()
+        for (k in alertedKeys) {
+            val masterId = k.substringBefore("|")
+            if (masterId !in reachableMasterIds) continue
+            if (k in eligibleKeys) {
+                pendingClearCounts.remove(k)
+            } else {
+                val clears = (pendingClearCounts[k] ?: 0) + 1
+                if (clears >= 2) {
+                    keysToRemove += k
+                    pendingClearCounts.remove(k)
+                    escalatedKeys.remove(k)
+                    lastKnownProblems.remove(k)?.let { prev ->
+                        newEvents += AlertEvent(
+                            id = "clr_${k.hashCode()}_$nowSec",
+                            timestampEpochSec = nowSec,
+                            type = EventType.CLEARED,
+                            title = "${prev.hostName} ! ${prev.serviceName}",
+                            subtitle = "Recovered",
+                            masterHost = prev.masterHost,
+                            severityLabel = "OK"
+                        )
+                    }
+                } else {
+                    pendingClearCounts[k] = clears
+                }
+            }
+        }
+        alertedKeys.removeAll(keysToRemove.toSet())
+
+        val muted = settingsStore.mutedKeys.value
+        val quiet = isInQuietHours(cfg)
+        val requiredPolls = cfg.confirmationPolls.coerceIn(1, 3)
+        val toNotify = mutableListOf<IcingaProblem>()
+
+        for (p in eligible) {
+            val isMuted = (muted[p.key] ?: 0L) > nowSec
+            val suppressedByQuiet = quiet && (p.severity == Severity.WARNING || p.severity == Severity.UNKNOWN)
+
+            if (p.key in alertedKeys) {
+                // Duration-based escalation / re-alert (once after escalationMinutes)
+                if (cfg.escalationMinutes > 0 &&
+                    !isMuted &&
+                    !suppressedByQuiet &&
+                    (p.severity == Severity.CRITICAL || p.severity == Severity.DOWN) &&
+                    p.key !in escalatedKeys &&
+                    p.lastStateChangeEpochSec > 0 &&
+                    (nowSec - p.lastStateChangeEpochSec) >= cfg.escalationMinutes * 60L
+                ) {
+                    escalatedKeys += p.key
+                    toNotify += p.copy(output = "[ESCALATED >${cfg.escalationMinutes}m] ${p.output}")
+                }
+                continue
+            }
+
+            val nextCount = (pendingNewCounts[p.key] ?: 0) + 1
+            val ageSec = if (p.lastStateChangeEpochSec > 0) nowSec - p.lastStateChangeEpochSec else Long.MAX_VALUE
+            val tooYoung = ageSec < cfg.minDurationMinutes * 60L
+            val flappingBlocked = cfg.ignoreFlapping && p.isFlapping
+            if (tooYoung || flappingBlocked) {
+                pendingNewCounts[p.key] = nextCount
+                continue
+            }
+            if (nextCount >= requiredPolls) {
+                pendingNewCounts.remove(p.key)
+                alertedKeys += p.key
+                if (!isMuted && !suppressedByQuiet) {
+                    toNotify += p
+                }
+                newEvents += AlertEvent(
+                    id = "new_${p.key.hashCode()}_$nowSec",
+                    timestampEpochSec = nowSec,
+                    type = EventType.NEW,
+                    title = "${p.hostName} ! ${p.serviceName}",
+                    subtitle = p.output,
+                    masterHost = p.masterHost,
+                    severityLabel = p.severity.label
+                )
+            } else {
+                pendingNewCounts[p.key] = nextCount
+            }
+        }
+
+        settingsStore.saveAlertedKeys(alertedKeys)
+        settingsStore.appendEvents(newEvents)
+        notifier.notifyProblems(toNotify)
+        toNotify.forEach { p ->
+            apiClient.sendPushRelay(
+                cfg.pushRelayUrl,
+                "${p.severity.label} · ${p.hostName}",
+                "${p.serviceName}: ${p.output}",
+                highPriority = (p.severity == Severity.CRITICAL || p.severity == Severity.DOWN)
+            )
+        }
+    }
+}

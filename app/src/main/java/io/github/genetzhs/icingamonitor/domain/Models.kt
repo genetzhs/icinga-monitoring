@@ -1,0 +1,116 @@
+package io.github.genetzhs.icingamonitor.domain
+
+import kotlinx.serialization.Serializable
+
+enum class Severity(val rank: Int, val label: String) {
+    DOWN(0, "DOWN"),
+    CRITICAL(1, "CRITICAL"),
+    WARNING(2, "WARNING"),
+    UNKNOWN(3, "UNKNOWN")
+}
+
+@Serializable
+data class MasterConfig(
+    val id: String,
+    val name: String,
+    val host: String,
+    val apiPort: Int = 5665,
+    val webUrl: String,
+    val versionHint: String = "Icinga2",
+    val sha256Fingerprint: String = "",
+    val enabled: Boolean = true,
+    val notifyCriticalDownOverride: Boolean? = null,
+    val notifyWarningOverride: Boolean? = null,
+    val notifyUnknownOverride: Boolean? = null
+)
+
+@Serializable
+data class MasterCredentials(
+    val username: String = "",
+    val password: String = ""
+)
+
+@Serializable
+data class AlertSettings(
+    val notifyCriticalDown: Boolean = true,
+    val notifyWarning: Boolean = false,
+    val notifyUnknown: Boolean = false,
+    val ignoreAckAndDowntime: Boolean = true,
+    val includeSoftStates: Boolean = false,
+    val confirmationPolls: Int = 2,
+    val pollIntervalMinutes: Int = 2,
+    val useForegroundService: Boolean = true,
+    val exclusionRegex: String = "smart|throttl|procs|iis queue|mssql connected users",
+    val escalationMinutes: Int = 0,
+    val minDurationMinutes: Int = 5,
+    val ignoreFlapping: Boolean = true,
+    val quietHoursEnabled: Boolean = false,
+    val quietStartHour: Int = 23,
+    val quietEndHour: Int = 7,
+    val biometricLockEnabled: Boolean = false,
+    val vibrateHighPriority: Boolean = true,
+    val pushRelayUrl: String = ""
+)
+
+@Serializable
+data class BackupBundle(
+    val version: Int = 2,
+    val masters: List<MasterConfig>,
+    val settings: AlertSettings,
+    val credentials: Map<String, MasterCredentials> = emptyMap(),
+    /** base64( salt[16] | iv[12] | AES-256-GCM(json credentials) ), key = PBKDF2-SHA256(password, salt, 210k) */
+    val encryptedCredentials: String? = null
+)
+
+data class IcingaProblem(
+    val key: String, // masterId + "|" + host + "!" + service
+    val masterId: String,
+    val masterHost: String,
+    val masterWebUrl: String,
+    val hostName: String,
+    val serviceName: String,
+    val isHostProblem: Boolean,
+    val severity: Severity,
+    val isHard: Boolean,
+    val attempt: Int,
+    val maxAttempts: Int,
+    val isAcknowledged: Boolean,
+    val inDowntime: Boolean,
+    val output: String,
+    val lastCheckEpochSec: Long,
+    val lastStateChangeEpochSec: Long,
+    val isFlapping: Boolean = false
+) {
+    val stateTypeLabel: String get() = if (isHard) "HARD" else "SOFT"
+    val attemptLabel: String get() = "$stateTypeLabel $attempt/$maxAttempts"
+}
+
+data class MasterStatus(
+    val masterId: String,
+    val masterHost: String,
+    val isReachable: Boolean,
+    val latencyMs: Long = 0,
+    val error: String? = null,
+    val lastSuccessEpochSec: Long = 0
+)
+
+data class PollSnapshot(
+    val problems: List<IcingaProblem> = emptyList(),
+    val masterStatuses: Map<String, MasterStatus> = emptyMap(),
+    val lastPollEpochSec: Long = 0L,
+    val isPolling: Boolean = false
+)
+
+enum class EventType { NEW, CLEARED, MASTER_DOWN, MASTER_UP }
+
+@Serializable
+data class AlertEvent(
+    val id: String,
+    val timestampEpochSec: Long,
+    val type: EventType,
+    val title: String,
+    val subtitle: String,
+    val masterHost: String,
+    val severityLabel: String
+)
+
