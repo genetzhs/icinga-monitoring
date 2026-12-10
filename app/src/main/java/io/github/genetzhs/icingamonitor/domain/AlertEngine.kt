@@ -14,8 +14,57 @@ class AlertEngine(
     val knownProblems: MutableMap<String, KnownProblem>,
     val masterFailCounts: MutableMap<String, Int>,
     val alertedDownMasters: MutableSet<String>,
-    val quietDeferredKeys: MutableSet<String> = mutableSetOf()
+    val quietDeferredKeys: MutableSet<String> = mutableSetOf(),
+    val historyKeys: MutableSet<String> = mutableSetOf(),
+    val historyPending: MutableMap<String, Int> = mutableMapOf(),
+    val historyClear: MutableMap<String, Int> = mutableMapOf()
 ) {
+    data class HistoryDecision(
+        val appeared: List<IcingaProblem> = emptyList(),
+        val recovered: List<KnownProblem> = emptyList()
+    )
+
+    /**
+     * Event history for every problem (independent of notification rules): a problem is recorded
+     * after [AlertSettings.confirmationPolls] polls, and recovered after [CLEAR_POLLS] absent polls
+     * of a reachable master. Must run after [evaluate] for the same poll.
+     */
+    fun evaluateHistory(
+        problems: List<IcingaProblem>,
+        reachableMasterIds: Set<String>,
+        cfg: AlertSettings
+    ): HistoryDecision {
+        val current = problems.map { it.key }.toSet()
+        historyPending.keys.retainAll(current)
+
+        val recovered = mutableListOf<KnownProblem>()
+        val gone = mutableListOf<String>()
+        for (k in historyKeys) {
+            if (k.substringBefore("|") !in reachableMasterIds) continue
+            if (k in current) { historyClear.remove(k); continue }
+            val n = (historyClear[k] ?: 0) + 1
+            if (n >= CLEAR_POLLS) {
+                gone += k
+                historyClear.remove(k)
+                knownProblems[k]?.let { recovered += it }
+            } else historyClear[k] = n
+        }
+        historyKeys.removeAll(gone.toSet())
+
+        val required = cfg.confirmationPolls.coerceIn(1, 3)
+        val appeared = mutableListOf<IcingaProblem>()
+        for (p in problems) {
+            if (p.key in historyKeys) continue
+            val n = (historyPending[p.key] ?: 0) + 1
+            if (n >= required) {
+                historyPending.remove(p.key)
+                historyKeys += p.key
+                appeared += p
+            } else historyPending[p.key] = n
+        }
+        return HistoryDecision(appeared, recovered)
+    }
+
     data class Decision(
         /** True on the very first evaluation: current problems were recorded silently. */
         val baselineTaken: Boolean = false,
@@ -79,7 +128,7 @@ class AlertEngine(
                 keysToRemove += k
                 pendingClearCounts.remove(k)
                 escalatedKeys.remove(k)
-                knownProblems.remove(k)?.let { cleared += it }
+                knownProblems[k]?.let { cleared += it }
             } else {
                 pendingClearCounts[k] = clears
             }

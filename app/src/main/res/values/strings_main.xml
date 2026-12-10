@@ -71,4 +71,5 @@
     <string name="vm_cert_fetched">Cert fetched — confirm, then save</string>
     <string name="vm_cert_err">Cert ERR: %s</string>
     <string name="vm_test_notification_output">CRITICAL - Test alert from Icinga Pulse Settings</string>
+    <string name="events_notified_cd">Notification sent</string>
 </resources>

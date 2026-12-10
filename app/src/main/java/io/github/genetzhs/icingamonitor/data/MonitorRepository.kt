@@ -69,7 +69,10 @@ class MonitorRepository(
             knownProblems = saved.knownProblems.toMutableMap(),
             masterFailCounts = saved.masterFailCounts.toMutableMap(),
             alertedDownMasters = saved.alertedDownMasters.toMutableSet(),
-            quietDeferredKeys = saved.quietDeferredKeys.toMutableSet()
+            quietDeferredKeys = saved.quietDeferredKeys.toMutableSet(),
+            historyKeys = saved.historyKeys.toMutableSet(),
+            historyPending = saved.historyPending.toMutableMap(),
+            historyClear = saved.historyClear.toMutableMap()
         )
     }
 
@@ -83,7 +86,10 @@ class MonitorRepository(
                 alertedDownMasters = engine.alertedDownMasters.toSet(),
                 escalatedKeys = engine.escalatedKeys.toSet(),
                 knownProblems = engine.knownProblems.toMap(),
-                quietDeferredKeys = engine.quietDeferredKeys.toSet()
+                quietDeferredKeys = engine.quietDeferredKeys.toSet(),
+                historyKeys = engine.historyKeys.toSet(),
+                historyPending = engine.historyPending.toMap(),
+                historyClear = engine.historyClear.toMap()
             )
         )
     }
@@ -176,7 +182,7 @@ class MonitorRepository(
 
         // Forget problems that are neither current nor awaiting a recovery event
         val currentKeys = sortedProblems.map { it.key }.toSet()
-        engine.knownProblems.keys.retainAll(currentKeys + engine.alertedKeys)
+        engine.knownProblems.keys.retainAll(currentKeys + engine.alertedKeys + engine.historyKeys)
         persistAlertState()
 
         NagstamonWidgetProvider.updateAll(appContext)
@@ -267,13 +273,14 @@ class MonitorRepository(
             quiet = AlertEngine.isInQuietHours(cfg, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)),
             nowSec = nowSec
         )
-        if (decision.baselineTaken) {
-            settingsStore.markBaselineSaved()
-            return
-        }
-
+        val history = engine.evaluateHistory(
+            problems,
+            statuses.values.filter { it.isReachable }.map { it.masterId }.toSet(),
+            cfg
+        )
+        val notifiedKeys = decision.toNotify.map { it.key }.toSet()
         val newEvents = mutableListOf<AlertEvent>()
-        decision.cleared.forEach { prev ->
+        history.recovered.forEach { prev ->
             val mins = if (prev.lastStateChangeEpochSec > 0) (nowSec - prev.lastStateChangeEpochSec) / 60 else -1
             newEvents += AlertEvent(
                 id = "clr_${prev.title.hashCode()}_$nowSec",
@@ -285,7 +292,7 @@ class MonitorRepository(
                 severityLabel = "OK"
             )
         }
-        decision.newlyAlerted.forEach { p ->
+        history.appeared.forEach { p ->
             newEvents += AlertEvent(
                 id = "new_${p.key.hashCode()}_$nowSec",
                 timestampEpochSec = nowSec,
@@ -293,14 +300,20 @@ class MonitorRepository(
                 title = "${p.hostName} ! ${p.serviceName}",
                 subtitle = p.output,
                 masterHost = p.masterHost,
-                severityLabel = p.stateLabel
+                severityLabel = p.stateLabel,
+                notified = p.key in notifiedKeys
             )
+        }
+        settingsStore.appendEvents(newEvents)
+        if (decision.baselineTaken) {
+            settingsStore.markBaselineSaved()
+            return
         }
 
         val toNotify = decision.toNotify + decision.escalated.map {
             it.copy(output = str(R.string.event_escalated_prefix, cfg.escalationMinutes) + " " + it.output)
         }
-        settingsStore.appendEvents(newEvents)
+        settingsStore.markEventsNotified(decision.toNotify.map { "${it.hostName} ! ${it.serviceName}" }.toSet())
         notifier.notifyProblems(toNotify)
         toNotify.forEach { p ->
             apiClient.sendPushRelay(

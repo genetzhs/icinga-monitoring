@@ -110,9 +110,25 @@ class SettingsStore(context: Context) {
 
     fun appendEvents(newEvents: List<io.github.genetzhs.icingamonitor.domain.AlertEvent>) {
         if (newEvents.isEmpty()) return
-        val combined = (newEvents + _events.value).take(120)
+        val combined = (newEvents + _events.value).take(500)
         _events.value = combined
         prefs.edit().putString(KEY_EVENTS, json.encodeToString(combined)).apply()
+    }
+
+    /** Flags the latest NEW event of each title as notified (the notification can come polls later). */
+    fun markEventsNotified(titles: Set<String>) {
+        if (titles.isEmpty()) return
+        val pending = titles.toMutableSet()
+        var changed = false
+        val updated = _events.value.map { e ->
+            if (e.type == io.github.genetzhs.icingamonitor.domain.EventType.NEW && !e.notified && pending.remove(e.title)) {
+                changed = true
+                e.copy(notified = true)
+            } else e
+        }
+        if (!changed) return
+        _events.value = updated
+        prefs.edit().putString(KEY_EVENTS, json.encodeToString(updated)).apply()
     }
 
     fun clearEvents() {

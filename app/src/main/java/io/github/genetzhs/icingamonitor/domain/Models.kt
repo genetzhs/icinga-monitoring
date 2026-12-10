@@ -121,7 +121,9 @@ data class AlertEvent(
     val title: String,
     val subtitle: String,
     val masterHost: String,
-    val severityLabel: String
+    val severityLabel: String,
+    /** True when this problem also raised a notification. */
+    val notified: Boolean = false
 )
 
 
@@ -142,5 +144,9 @@ data class AlertState(
     val escalatedKeys: Set<String> = emptySet(),
     val knownProblems: Map<String, KnownProblem> = emptyMap(),
     /** Alerted silently during quiet hours; notified when quiet hours end if still active. */
-    val quietDeferredKeys: Set<String> = emptySet()
+    val quietDeferredKeys: Set<String> = emptySet(),
+    /** Problems currently recorded as open in the event history (any severity, notified or not). */
+    val historyKeys: Set<String> = emptySet(),
+    val historyPending: Map<String, Int> = emptyMap(),
+    val historyClear: Map<String, Int> = emptyMap()
 )

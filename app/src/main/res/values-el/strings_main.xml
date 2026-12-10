@@ -71,4 +71,5 @@
     <string name="vm_cert_fetched">Cert fetched — επιβεβαιώστε και αποθηκεύστε</string>
     <string name="vm_cert_err">Cert ERR: %s</string>
     <string name="vm_test_notification_output">CRITICAL - Δοκιμαστική ειδοποίηση από τις Ρυθμίσεις του Icinga Pulse</string>
+    <string name="events_notified_cd">Στάλθηκε ειδοποίηση</string>
 </resources>

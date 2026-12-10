@@ -237,4 +237,28 @@ class AlertEngineTest {
         assertEquals(listOf("b"), AlertEngine.filterEligible(ps, emptyMap(), AlertSettings()).map { it.serviceName })
         assertEquals(2, AlertEngine.filterEligible(ps, emptyMap(), AlertSettings(notifyUnreachable = true)).size)
     }
+
+    @Test fun `history records every problem, not just notifiable ones`() {
+        val s = cfg.copy(confirmationPolls = 2)
+        val ps = listOf(problem("warn", Severity.WARNING), problem("acked", ack = true), problem("soft", hard = false))
+        assertTrue(engine.evaluateHistory(ps, reachable, s).appeared.isEmpty())
+        assertEquals(3, engine.evaluateHistory(ps, reachable, s).appeared.size)
+        assertTrue(engine.evaluateHistory(ps, reachable, s).appeared.isEmpty())
+    }
+
+    @Test fun `history recovery survives notification clear`() {
+        val s = cfg.copy(confirmationPolls = 1)
+        val p = problem()
+        engine.knownProblems[p.key] = KnownProblem("web01 ! disk", "icinga.m1", now - 60)
+        poll(p, settings = s); engine.evaluateHistory(listOf(p), reachable, s)
+        poll(settings = s); engine.evaluateHistory(emptyList(), reachable, s)
+        assertEquals(1, poll(settings = s).cleared.size)
+        assertEquals(1, engine.evaluateHistory(emptyList(), reachable, s).recovered.size)
+    }
+
+    @Test fun `history ignores absences on unreachable masters`() {
+        val s = cfg.copy(confirmationPolls = 1)
+        engine.evaluateHistory(listOf(problem()), reachable, s)
+        repeat(4) { assertTrue(engine.evaluateHistory(emptyList(), emptySet(), s).recovered.isEmpty()) }
+    }
 }

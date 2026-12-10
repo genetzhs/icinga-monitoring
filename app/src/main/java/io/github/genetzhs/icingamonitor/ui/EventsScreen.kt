@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -385,6 +386,15 @@ private fun TimelineRow(item: FeedItem, next: FeedItem?) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (item.events.any { it.notified }) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        Icons.Rounded.NotificationsActive,
+                        contentDescription = stringResource(R.string.events_notified_cd),
+                        tint = CinematicColors.VioletHi,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
                 Spacer(Modifier.width(8.dp))
                 Text(timeOf(item.ts), color = CinematicColors.TextMuted, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace)
             }
