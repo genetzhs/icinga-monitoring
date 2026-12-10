@@ -104,8 +104,10 @@ private fun NagstamonRoot(
     val lockEnabledNow = (context.applicationContext as NagstamonApp).settingsStore.settings.value.biometricLockEnabled
     var unlocked by remember { mutableStateOf(!lockEnabledNow) }
     var promptShowing by remember { mutableStateOf(false) }
+    var lockUnavailable by remember { mutableStateOf(false) }
 
-    fun triggerBiometric() {
+    /** [enabling]: the user just switched the lock on, so an unusable lock is refused instead of locking them out. */
+    fun triggerBiometric(enabling: Boolean = false) {
         if (promptShowing) return
         val bm = BiometricManager.from(activity)
         val authenticators = if (Build.VERSION.SDK_INT >= 30) {
@@ -115,10 +117,18 @@ private fun NagstamonRoot(
         }
         val can = bm.canAuthenticate(authenticators)
         if (can != BiometricManager.BIOMETRIC_SUCCESS) {
-            vm.showMessage("Biometric μη διαθέσιμο (code $can) — ξεκλείδωτο")
-            unlocked = true
+            if (enabling) {
+                // Never lock the user out: refuse to turn the lock on.
+                vm.updateAlertSettings(state.alertSettings.copy(biometricLockEnabled = false))
+                vm.showMessage("Ορίστε πρώτα κλείδωμα οθόνης ή δακτυλικό στη συσκευή")
+                unlocked = true
+            } else {
+                // Fail closed: stay locked until the device has a usable screen lock again.
+                lockUnavailable = true
+            }
             return
         }
+        lockUnavailable = false
         val executor = ContextCompat.getMainExecutor(activity)
         val prompt = BiometricPrompt(
             activity,
@@ -171,7 +181,7 @@ private fun NagstamonRoot(
         val enabled = state.alertSettings.biometricLockEnabled
         if (enabled && !lastLockSetting) {
             unlocked = false
-            triggerBiometric()
+            triggerBiometric(enabling = true)
         }
         if (!enabled) unlocked = true
         lastLockSetting = enabled
@@ -222,6 +232,25 @@ private fun NagstamonRoot(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(14.dp))
+                if (lockUnavailable) {
+                    Text(
+                        text = "Η συσκευή δεν έχει πλέον κλείδωμα οθόνης ή δακτυλικό.\nΟρίστε ένα για να ξεκλειδώσετε.",
+                        color = CinematicColors.TextMuted,
+                        fontSize = 13.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp)
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = {
+                            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = CinematicColors.Violet)
+                    ) {
+                        Text("Ρυθμίσεις ασφαλείας")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 Button(
                     onClick = { triggerBiometric() },
                     colors = ButtonDefaults.buttonColors(containerColor = CinematicColors.Violet)

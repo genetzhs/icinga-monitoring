@@ -618,6 +618,7 @@ private fun MasterEditorSheet(
     var username by remember(master.id) { mutableStateOf(initialCreds.username) }
     var password by remember(master.id) { mutableStateOf(initialCreds.password) }
     var fingerprint by remember(master.id) { mutableStateOf(master.sha256Fingerprint) }
+    var pendingFingerprint by remember(master.id) { mutableStateOf<String?>(null) }
     fun edited() = master.copy(
         name = host.trim(),
         host = host.trim(),
@@ -627,6 +628,19 @@ private fun MasterEditorSheet(
     )
     var crit by remember(master.id) { mutableStateOf(master.notifyCriticalDownOverride ?: globalCfg.notifyCriticalDown) }
     var warn by remember(master.id) { mutableStateOf(master.notifyWarningOverride ?: globalCfg.notifyWarning) }
+
+    pendingFingerprint?.let { fp ->
+        FingerprintConfirmDialog(
+            host = host.trim(),
+            fetched = fp,
+            current = fingerprint.trim(),
+            onDismiss = { pendingFingerprint = null },
+            onConfirm = {
+                fingerprint = fp
+                pendingFingerprint = null
+            }
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -694,7 +708,7 @@ private fun MasterEditorSheet(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillButton("Λήψη cert") { onFetchFingerprint(edited()) { fingerprint = it } }
+                PillButton("Λήψη cert") { onFetchFingerprint(edited()) { pendingFingerprint = it } }
                 PillButton("Test σύνδεσης") {
                     onTest(edited(), MasterCredentials(username, password))
                 }
@@ -702,7 +716,7 @@ private fun MasterEditorSheet(
                 Icon(Icons.Rounded.Sync, contentDescription = null, tint = CinematicColors.TextFaint, modifier = Modifier.size(16.dp))
             }
             testResult?.let { msg ->
-                val good = msg.startsWith("OK") || msg.startsWith("Cert pinned")
+                val good = msg.startsWith("OK") || msg.startsWith("Cert fetched")
                 Text(msg, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp, color = if (good) CinematicColors.Mint else if (msg.endsWith("…")) CinematicColors.TextMuted else CinematicColors.Crit)
             }
 
@@ -723,6 +737,57 @@ private fun MasterEditorSheet(
     }
 }
 
+
+/** Trust-on-first-use is only safe if the user compares the fingerprint out of band. */
+@Composable
+private fun FingerprintConfirmDialog(
+    host: String,
+    fetched: String,
+    current: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    fun norm(s: String) = s.replace(":", "").uppercase()
+    val changed = current.isNotBlank() && norm(current) != norm(fetched)
+    val same = current.isNotBlank() && !changed
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF141222),
+        title = {
+            Text(
+                if (changed) "Το certificate άλλαξε!" else "Επιβεβαίωση certificate",
+                color = if (changed) CinematicColors.Crit else CinematicColors.TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "SHA-256 του certificate που έστειλε το $host:",
+                    color = CinematicColors.TextMuted, fontSize = 12.5.sp
+                )
+                Text(fetched, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CinematicColors.TextPrimary)
+                if (changed) Text(
+                    "Διαφέρει από το pin που είναι αποθηκευμένο. Αν δεν άλλαξες εσύ το certificate, μπορεί κάποιος να παρεμβάλλεται στη σύνδεση.",
+                    color = CinematicColors.Crit, fontSize = 12.sp
+                )
+                if (same) Text("Ίδιο με το αποθηκευμένο pin.", color = CinematicColors.Mint, fontSize = 12.sp)
+                Text(
+                    "Σύγκρινέ το στον master με:\nopenssl x509 -noout -fingerprint -sha256 -in /var/lib/icinga2/certs/$host.crt",
+                    fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = CinematicColors.TextMuted
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onConfirm) {
+                Text("Ταιριάζει — pin", color = if (changed) CinematicColors.Crit else CinematicColors.VioletHi, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Άκυρο", color = CinematicColors.TextMuted) }
+        }
+    )
+}
 
 @Composable
 private fun BackupPasswordDialog(

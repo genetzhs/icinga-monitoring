@@ -193,6 +193,11 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             filterFlow.collect { saveFilter(it) }
         }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (!store.secureStorageAvailable) {
+                _actionMessage.value = "Το Keystore δεν λειτουργεί: τα credentials κρατιούνται μόνο μέχρι να κλείσει η εφαρμογή"
+            }
+        }
         refreshNow()
         applyBackgroundSchedule(store.settings.value)
         startCountdownTicker()
@@ -365,7 +370,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             res.fold(
                 onSuccess = { fp ->
                     onFetched(fp)
-                    _testResult.value = _testResult.value + (master.id to "Cert pinned")
+                    _testResult.value = _testResult.value + (master.id to "Cert fetched — confirm, then save")
                 },
                 onFailure = { err ->
                     _testResult.value = _testResult.value + (master.id to "Cert ERR: ${err.message}")

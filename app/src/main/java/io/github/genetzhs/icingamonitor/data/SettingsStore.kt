@@ -23,22 +23,50 @@ class SettingsStore(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("nagstamon_prefs", Context.MODE_PRIVATE)
 
-    private val securePrefs: SharedPreferences by lazy {
-        runCatching {
-            val masterKey = MasterKey.Builder(context)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build()
-            EncryptedSharedPreferences.create(
-                context,
-                "nagstamon_secure_creds",
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-        }.getOrElse {
-            context.getSharedPreferences("nagstamon_creds_fallback", Context.MODE_PRIVATE)
-        }
+    private val appContext = context.applicationContext
+
+    private fun openEncryptedPrefs(): SharedPreferences {
+        val masterKey = MasterKey.Builder(appContext)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        return EncryptedSharedPreferences.create(
+            appContext,
+            SECURE_PREFS_NAME,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
     }
+
+    /**
+     * Encrypted credential store, or null when the Keystore is unusable. Credentials are then kept
+     * in memory only (never written in clear text) and [secureStorageAvailable] reports false.
+     * A corrupted store (e.g. after a backup restore to another device) is wiped and recreated once.
+     */
+    private val securePrefs: SharedPreferences? by lazy {
+        val prefs = runCatching { openEncryptedPrefs() }.getOrElse {
+            appContext.deleteSharedPreferences(SECURE_PREFS_NAME)
+            runCatching { openEncryptedPrefs() }.getOrNull()
+        }
+        if (prefs != null) migrateLegacyPlaintextCreds(prefs)
+        prefs
+    }
+
+    /** Older versions silently fell back to a clear-text file; move its contents and delete it. */
+    private fun migrateLegacyPlaintextCreds(target: SharedPreferences) {
+        val legacy = appContext.getSharedPreferences(LEGACY_FALLBACK_NAME, Context.MODE_PRIVATE)
+        val entries = legacy.all
+        if (entries.isEmpty()) return
+        val editor = target.edit()
+        entries.forEach { (k, v) -> if (v is String && !target.contains(k)) editor.putString(k, v) }
+        editor.apply()
+        legacy.edit().clear().apply()
+        appContext.deleteSharedPreferences(LEGACY_FALLBACK_NAME)
+    }
+
+    private val memoryCreds = mutableMapOf<String, String>()
+
+    val secureStorageAvailable: Boolean get() = securePrefs != null
 
     private val _masters = MutableStateFlow(loadMasters())
     val masters: StateFlow<List<MasterConfig>> = _masters.asStateFlow()
@@ -196,19 +224,28 @@ class SettingsStore(context: Context) {
     }
 
     fun getCredentials(masterId: String): MasterCredentials {
-        val u = securePrefs.getString("user_$masterId", "") ?: ""
-        val p = securePrefs.getString("pass_$masterId", "") ?: ""
-        return MasterCredentials(username = u, password = p)
+        val store = securePrefs
+        val u = store?.getString("user_$masterId", "") ?: memoryCreds["user_$masterId"].orEmpty()
+        val p = store?.getString("pass_$masterId", "") ?: memoryCreds["pass_$masterId"].orEmpty()
+        return MasterCredentials(username = u.orEmpty(), password = p.orEmpty())
     }
 
     fun saveCredentials(masterId: String, creds: MasterCredentials) {
-        securePrefs.edit()
+        val store = securePrefs
+        if (store == null) {
+            memoryCreds["user_$masterId"] = creds.username.trim()
+            memoryCreds["pass_$masterId"] = creds.password
+            return
+        }
+        store.edit()
             .putString("user_$masterId", creds.username.trim())
             .putString("pass_$masterId", creds.password)
             .apply()
     }
 
     companion object {
+        private const val SECURE_PREFS_NAME = "nagstamon_secure_creds"
+        private const val LEGACY_FALLBACK_NAME = "nagstamon_creds_fallback"
         private const val KEY_MASTERS = "masters_json"
         private const val KEY_ALERT_SETTINGS = "alert_settings_json"
         private const val KEY_ALERTED_KEYS = "alerted_keys_set"
