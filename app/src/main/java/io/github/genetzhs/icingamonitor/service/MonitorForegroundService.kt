@@ -126,10 +126,9 @@ class MonitorForegroundService : Service() {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, MonitorForegroundService::class.java).apply {
-                action = ACTION_STOP
-            }
-            context.startService(intent)
+            // stopService never throws; startService(ACTION_STOP) throws
+            // IllegalStateException when the app is in the background and the service is not running.
+            context.stopService(Intent(context, MonitorForegroundService::class.java))
         }
     }
 }

@@ -296,7 +296,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             val res = repo.acknowledgeProblem(problem)
             _actionMessage.value = res.fold(
                 onSuccess = { str(R.string.vm_ack_ok, problem.hostName) },
-                onFailure = { str(R.string.vm_ack_failed, it.message.toString()) }
+                onFailure = { str(R.string.vm_ack_failed, (it.message ?: it.javaClass.simpleName)) }
             )
         }
     }
@@ -306,7 +306,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             val res = repo.scheduleDowntime(problem, minutes)
             _actionMessage.value = res.fold(
                 onSuccess = { str(R.string.vm_downtime_ok, minutes, problem.hostName) },
-                onFailure = { str(R.string.vm_downtime_failed, it.message.toString()) }
+                onFailure = { str(R.string.vm_downtime_failed, (it.message ?: it.javaClass.simpleName)) }
             )
         }
     }
@@ -316,7 +316,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             val res = repo.rescheduleCheck(problem)
             _actionMessage.value = res.fold(
                 onSuccess = { str(R.string.vm_recheck_ok, problem.hostName) },
-                onFailure = { str(R.string.vm_recheck_failed, it.message.toString()) }
+                onFailure = { str(R.string.vm_recheck_failed, (it.message ?: it.javaClass.simpleName)) }
             )
         }
     }
@@ -333,7 +333,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                 refreshNow()
                 str(R.string.vm_backup_restored)
             },
-            onFailure = { str(R.string.vm_restore_failed, it.message.toString()) }
+            onFailure = { str(R.string.vm_restore_failed, (it.message ?: it.javaClass.simpleName)) }
         )
     }
 
@@ -398,7 +398,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
                     _testResult.value = _testResult.value + (master.id to str(R.string.vm_cert_fetched))
                 },
                 onFailure = { err ->
-                    _testResult.value = _testResult.value + (master.id to str(R.string.vm_cert_err, err.message.toString()))
+                    _testResult.value = _testResult.value + (master.id to str(R.string.vm_cert_err, (err.message ?: err.javaClass.simpleName)))
                 }
             )
         }

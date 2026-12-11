@@ -99,9 +99,9 @@ class AlertNotifier(private val context: Context) {
 
     private fun shortMaster(host: String): String = host.substringBefore('.')
 
-    fun notifyProblems(problems: List<IcingaProblem>) {
+    fun notifyProblems(problems: List<IcingaProblem>, canAck: (String) -> Boolean = { true }) {
         if (problems.isEmpty()) return
-        problems.forEach { notifyProblem(it) }
+        problems.forEach { notifyProblem(it, canAck(it.masterId)) }
         if (problems.size < 2) return
 
         val anyCrit = problems.any { it.severity == Severity.CRITICAL || it.severity == Severity.DOWN }
@@ -135,7 +135,7 @@ class AlertNotifier(private val context: Context) {
             context, Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
 
-    fun notifyProblem(problem: IcingaProblem) {
+    fun notifyProblem(problem: IcingaProblem, canAck: Boolean = true) {
         if (!hasPermission()) return
 
         val channel = when (problem.severity) {
@@ -147,21 +147,21 @@ class AlertNotifier(private val context: Context) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_PROBLEM_KEY, problem.key)
+            data = problemUri(problem.key, "open")
         }
         val pi = PendingIntent.getActivity(
-            context, problem.key.hashCode(), intent,
+            context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val res = loc()
-        val notifId = problem.key.hashCode()
-        fun actionIntent(action: String, requestOffset: Int): PendingIntent = PendingIntent.getBroadcast(
+        fun actionIntent(action: String): PendingIntent = PendingIntent.getBroadcast(
             context,
-            notifId + requestOffset,
+            0,
             Intent(context, NotificationActionReceiver::class.java).apply {
                 this.action = action
+                data = problemUri(problem.key, action.substringAfterLast('.'))
                 putExtra(EXTRA_PROBLEM_KEY, problem.key)
-                putExtra(NotificationActionReceiver.EXTRA_NOTIF_ID, notifId)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -172,7 +172,7 @@ class AlertNotifier(private val context: Context) {
             .ifEmpty { problem.stateLabel }
         val meta = "${problem.stateLabel} · ${problem.attemptLabel} · ${shortMaster(problem.masterHost)}"
 
-        val notif = NotificationCompat.Builder(context, channel)
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(android.R.drawable.stat_notify_error)
             .setContentTitle(title)
             .setContentText(reason)
@@ -197,12 +197,19 @@ class AlertNotifier(private val context: Context) {
             )
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pi)
-            .addAction(0, res.getString(R.string.notif_action_ack), actionIntent(NotificationActionReceiver.ACTION_ACK, 1))
-            .addAction(0, res.getString(R.string.notif_action_mute_1h), actionIntent(NotificationActionReceiver.ACTION_MUTE_1H, 2))
-            .build()
+        // Hidden when the API user lacks actions/acknowledge-problem
+        if (canAck) builder.addAction(0, res.getString(R.string.notif_action_ack), actionIntent(NotificationActionReceiver.ACTION_ACK))
+        builder.addAction(0, res.getString(R.string.notif_action_mute_1h), actionIntent(NotificationActionReceiver.ACTION_MUTE_1H))
 
-        NotificationManagerCompat.from(context).notify(notifId, notif)
+        NotificationManagerCompat.from(context).notify(problem.key, PROBLEM_NOTIF_ID, builder.build())
     }
+
+    fun cancelProblem(key: String) {
+        NotificationManagerCompat.from(context).cancel(key, PROBLEM_NOTIF_ID)
+    }
+
+    private fun problemUri(key: String, kind: String): android.net.Uri =
+        android.net.Uri.Builder().scheme("icingapulse").authority(kind).appendPath(key).build()
 
     fun notifyActionFailed(title: String, error: String) {
         if (!hasPermission()) return
@@ -216,17 +223,12 @@ class AlertNotifier(private val context: Context) {
     }
 
     fun notifyMasterUnreachable(masterHost: String, error: String) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            val granted = ContextCompat.checkSelfPermission(
-                context, Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
-        }
+        if (!hasPermission()) return
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pi = PendingIntent.getActivity(
-            context, masterHost.hashCode(), intent,
+            context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notif = NotificationCompat.Builder(context, CH_CRITICAL)
@@ -237,7 +239,7 @@ class AlertNotifier(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pi)
             .build()
-        NotificationManagerCompat.from(context).notify(("master_down_$masterHost").hashCode(), notif)
+        NotificationManagerCompat.from(context).notify("master_down_$masterHost", MASTER_NOTIF_ID, notif)
     }
 
     companion object {
@@ -249,6 +251,9 @@ class AlertNotifier(private val context: Context) {
         const val FG_NOTIF_ID = 1001
         const val SUMMARY_ID = 1002
         const val ACTION_FAILED_ID = 1003
+        /** Per-problem notifications are identified by tag (the problem key) with this fixed id. */
+        const val PROBLEM_NOTIF_ID = 2000
+        const val MASTER_NOTIF_ID = 2001
         const val GROUP_ALERTS = "nagstamon_alerts"
     }
 }

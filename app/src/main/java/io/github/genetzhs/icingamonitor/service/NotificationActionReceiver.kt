@@ -18,7 +18,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val key = intent.getStringExtra(AlertNotifier.EXTRA_PROBLEM_KEY) ?: return
         val app = context.applicationContext as? PulseApp ?: return
-        val notifId = intent.getIntExtra(EXTRA_NOTIF_ID, key.hashCode())
         val pending = goAsync()
 
         scope.launch {
@@ -27,7 +26,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     ACTION_MUTE_1H -> {
                         app.settingsStore.muteKey(key, 1)
-                        NotificationManagerCompat.from(app).cancel(notifId)
+                        notifier.cancelProblem(key)
                     }
                     ACTION_ACK -> {
                         val repo = app.repository
@@ -35,11 +34,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
                         val problem = repo.snapshot.value.problems.firstOrNull { it.key == key }
                             ?: repo.pollAll().problems.firstOrNull { it.key == key }
                         if (problem == null) {
-                            NotificationManagerCompat.from(app).cancel(notifId)
+                            notifier.cancelProblem(key)
                         } else {
                             val res = repo.acknowledgeProblem(problem)
                             if (res.isSuccess) {
-                                NotificationManagerCompat.from(app).cancel(notifId)
+                                notifier.cancelProblem(key)
                             } else {
                                 val loc = LocaleHelper.localized(app)
                                 notifier.notifyActionFailed(
@@ -59,7 +58,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_ACK = "io.github.genetzhs.icingamonitor.ACTION_ACK"
         const val ACTION_MUTE_1H = "io.github.genetzhs.icingamonitor.ACTION_MUTE_1H"
-        const val EXTRA_NOTIF_ID = "notif_id"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

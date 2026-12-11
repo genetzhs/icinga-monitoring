@@ -35,16 +35,29 @@ class NagstamonWidgetProvider : AppWidgetProvider() {
             if (ids.isEmpty()) return
 
             val snap = app.repository.snapshot.value
-            val masters = app.settingsStore.masters.value.take(2)
-            fun critFor(id: String?) = snap.problems.count {
-                it.masterId == id && it.isHard && !it.isAcknowledged && !it.inDowntime &&
+            val all = app.settingsStore.masters.value.filter { it.enabled }
+            fun critFor(ids: Set<String>) = snap.problems.count {
+                it.masterId in ids && it.isHard && !it.isAcknowledged && !it.inDowntime &&
                     (it.severity == Severity.CRITICAL || it.severity == Severity.DOWN)
             }
-            fun isDown(id: String?) = id != null && snap.masterStatuses[id]?.isReachable == false
-            val slots = listOf(
-                Triple(R.id.widget_count_1, R.id.widget_label_1, masters.getOrNull(0)),
-                Triple(R.id.widget_count_2, R.id.widget_label_2, masters.getOrNull(1))
+            fun anyDown(ids: Set<String>) = ids.any { snap.masterStatuses[it]?.isReachable == false }
+            // Up to three slots; with more masters the third one aggregates the rest as "+N".
+            data class Slot(val slotId: Int, val countId: Int, val labelId: Int, val label: String?, val ids: Set<String>)
+            val shown = if (all.size > 3) all.take(2) else all
+            val rest = all.drop(shown.size)
+            val layoutIds = listOf(
+                Triple(R.id.widget_slot_1, R.id.widget_count_1, R.id.widget_label_1),
+                Triple(R.id.widget_slot_2, R.id.widget_count_2, R.id.widget_label_2),
+                Triple(R.id.widget_slot_3, R.id.widget_count_3, R.id.widget_label_3)
             )
+            val slots = layoutIds.mapIndexed { i, (slot, count, label) ->
+                val m = shown.getOrNull(i)
+                when {
+                    m != null -> Slot(slot, count, label, m.host.substringBefore('.'), setOf(m.id))
+                    i == 2 && rest.isNotEmpty() -> Slot(slot, count, label, "+${rest.size}", rest.map { it.id }.toSet())
+                    else -> Slot(slot, count, label, null, emptySet())
+                }
+            }
 
             val res = LocaleHelper.localized(context)
             val syncStr = if (snap.lastPollEpochSec > 0L) {
@@ -65,12 +78,16 @@ class NagstamonWidgetProvider : AppWidgetProvider() {
                 val rv = RemoteViews(context.packageName, R.layout.widget_nagstamon)
                 rv.setOnClickPendingIntent(R.id.widget_root, pi)
                 rv.setTextViewText(R.id.widget_sync, syncStr)
-                for ((countId, labelId, m) in slots) {
-                    val crit = critFor(m?.id)
-                    val down = isDown(m?.id)
-                    rv.setTextViewText(labelId, m?.host?.substringBefore('.') ?: "—")
-                    rv.setTextViewText(countId, if (down) "!" else "$crit")
-                    rv.setTextColor(countId, Color.parseColor(if (down || crit > 0) "#F43F5E" else "#45E3A5"))
+                for (slot in slots) {
+                    // Slot 1 stays visible (shows "—") so an empty widget still has content.
+                    val visible = slot.label != null || slot.slotId == R.id.widget_slot_1
+                    rv.setViewVisibility(slot.slotId, if (visible) android.view.View.VISIBLE else android.view.View.GONE)
+                    if (!visible) continue
+                    val crit = critFor(slot.ids)
+                    val down = anyDown(slot.ids)
+                    rv.setTextViewText(slot.labelId, slot.label ?: "—")
+                    rv.setTextViewText(slot.countId, if (down) "!" else "$crit")
+                    rv.setTextColor(slot.countId, Color.parseColor(if (down || crit > 0) "#F43F5E" else "#45E3A5"))
                 }
                 mgr.updateAppWidget(id, rv)
             }

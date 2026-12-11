@@ -36,6 +36,23 @@ import javax.net.ssl.X509TrustManager
 
 class IcingaApiClient {
 
+    companion object {
+        private val COMMON_ATTRS = listOf(
+            "__name", "state", "state_type", "acknowledgement", "downtime_depth",
+            "check_attempt", "max_check_attempts", "last_check", "last_state_change",
+            "last_check_result", "flapping", "last_reachable"
+        )
+        val HOST_ATTRS = COMMON_ATTRS
+        val SERVICE_ATTRS = COMMON_ATTRS + listOf("host_name", "display_name", "name")
+
+        // Icinga permission strings are globs such as "*" or "actions/*"; an optional filter may follow.
+        fun permissionMatches(permission: String, wanted: String): Boolean {
+            val glob = permission.substringBefore(' ').trim()
+            val regex = Regex(glob.split('*').joinToString(".*") { Regex.escape(it) })
+            return regex.matches(wanted)
+        }
+    }
+
     private val json = Json { ignoreUnknownKeys = true }
 
     data class FetchResult(
@@ -59,12 +76,14 @@ class IcingaApiClient {
         val hostsJson = executeGet(
             client, authHeader, master,
             pathSegments = listOf("v1", "objects", "hosts"),
-            filter = "host.state!=0"
+            filter = "host.state!=0",
+            attrs = HOST_ATTRS
         )
         val servicesJson = executeGet(
             client, authHeader, master,
             pathSegments = listOf("v1", "objects", "services"),
-            filter = "service.state!=0"
+            filter = "service.state!=0",
+            attrs = SERVICE_ATTRS
         )
 
         val problems = mutableListOf<IcingaProblem>()
@@ -236,13 +255,35 @@ class IcingaApiClient {
         }
     }
 
+    private val pushClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /**
+     * Whether the API user may acknowledge problems (GET /v1 lists the user's permissions).
+     * Null when it could not be determined; callers then keep the action available.
+     */
+    suspend fun canAcknowledge(master: MasterConfig, creds: MasterCredentials): Boolean? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val client = buildPinnedClient(master.host, master.sha256Fingerprint)
+                val root = executeGet(client, Credentials.basic(creds.username, creds.password), master, listOf("v1"), null)
+                val perms = ((root["results"] as? JsonArray)?.firstOrNull() as? JsonObject)
+                    ?.get("permissions") as? JsonArray ?: return@runCatching null
+                perms.any { el ->
+                    val p = (el as? JsonPrimitive)?.content ?: return@any false
+                    permissionMatches(p, "actions/acknowledge-problem")
+                }
+            }.getOrNull()
+        }
+
     fun sendPushRelay(relayUrl: String, title: String, message: String, highPriority: Boolean) {
         if (relayUrl.isBlank()) return
         runCatching {
-            val client = OkHttpClient.Builder()
-                .connectTimeout(6, TimeUnit.SECONDS)
-                .readTimeout(6, TimeUnit.SECONDS)
-                .build()
+            val client = pushClient
             val req = Request.Builder()
                 .url(relayUrl.trim())
                 .header("Title", title)
@@ -258,7 +299,8 @@ class IcingaApiClient {
         authHeader: String,
         master: MasterConfig,
         pathSegments: List<String>,
-        filter: String?
+        filter: String?,
+        attrs: List<String> = emptyList()
     ): JsonObject {
         val urlBuilder = HttpUrl.Builder()
             .scheme("https")
@@ -268,6 +310,8 @@ class IcingaApiClient {
         if (filter != null) {
             urlBuilder.addQueryParameter("filter", filter)
         }
+        // Only the attributes we parse: a full object dump is several KB per problem.
+        attrs.forEach { urlBuilder.addQueryParameter("attrs", it) }
 
         val req = Request.Builder()
             .url(urlBuilder.build())
@@ -403,8 +447,17 @@ class IcingaApiClient {
         return list
     }
 
+    /** Clients are reused per (host, pin) so connections and TLS sessions survive between polls. */
+    private val clientCache = java.util.concurrent.ConcurrentHashMap<String, OkHttpClient>()
+
     private fun buildPinnedClient(expectedHost: String, expectedFp: String): OkHttpClient {
         val normalizedExpected = expectedFp.replace(":", "").uppercase()
+        return clientCache.getOrPut("${expectedHost.lowercase()}|$normalizedExpected") {
+            createPinnedClient(expectedHost, normalizedExpected)
+        }
+    }
+
+    private fun createPinnedClient(expectedHost: String, normalizedExpected: String): OkHttpClient {
         if (normalizedExpected.isBlank()) {
             // Standard system CA verification if user clears fingerprint
             return OkHttpClient.Builder()

@@ -76,6 +76,11 @@ class MonitorRepository(
         )
     }
 
+    /** masterId -> may the API user acknowledge (checked once per process; unknown = allowed). */
+    private val ackPermission = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    fun canAcknowledge(masterId: String): Boolean = ackPermission[masterId] ?: true
+
     private fun persistAlertState() {
         settingsStore.saveAlertedKeys(engine.alertedKeys)
         settingsStore.saveAlertState(
@@ -123,9 +128,11 @@ class MonitorRepository(
                             IllegalStateException("Credentials not set")
                         )
                     } else {
-                        master to runCatching {
-                            apiClient.fetchProblems(master, creds, exclusionRegex)
+                        val res = runCatching { apiClient.fetchProblems(master, creds, exclusionRegex) }
+                        if (res.isSuccess && !ackPermission.containsKey(master.id)) {
+                            apiClient.canAcknowledge(master, creds)?.let { ackPermission[master.id] = it }
                         }
+                        master to res
                     }
                 }
             }.awaitAll()
@@ -314,7 +321,7 @@ class MonitorRepository(
             it.copy(output = str(R.string.event_escalated_prefix, cfg.escalationMinutes) + " " + it.output)
         }
         settingsStore.markEventsNotified(decision.toNotify.map { "${it.hostName} ! ${it.serviceName}" }.toSet())
-        notifier.notifyProblems(toNotify)
+        notifier.notifyProblems(toNotify, ::canAcknowledge)
         toNotify.forEach { p ->
             apiClient.sendPushRelay(
                 cfg.pushRelayUrl,
