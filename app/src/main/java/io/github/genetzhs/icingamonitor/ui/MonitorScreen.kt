@@ -55,6 +55,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,6 +101,7 @@ fun MonitorScreen(
     onCycleAckFilter: () -> Unit,
     onToggleHardOnly: () -> Unit,
     onToggleHideMuted: () -> Unit,
+    onToggleGroupByHost: () -> Unit,
     onResetFilters: () -> Unit,
     onMuteProblem: (String, Int) -> Unit,
     onUnmuteProblem: (String) -> Unit,
@@ -109,6 +113,7 @@ fun MonitorScreen(
     onRequestedProblemShown: () -> Unit = {}
 ) {
     var selectedProblem by remember { mutableStateOf<IcingaProblem?>(null) }
+    val expandedHosts = remember { mutableStateMapOf<String, Boolean>() }
     var ackTarget by remember { mutableStateOf<IcingaProblem?>(null) }
     var downtimeTarget by remember { mutableStateOf<IcingaProblem?>(null) }
     ackTarget?.let { t ->
@@ -305,6 +310,7 @@ fun MonitorScreen(
                     )
                     FilterPill(stringResource(R.string.monitor_filter_hard_only), state.filter.hardOnly, onToggleHardOnly)
                     FilterPill(stringResource(R.string.monitor_filter_hide_muted, state.mutedKeys.size), state.filter.hideMuted, onToggleHideMuted)
+                    FilterPill(stringResource(R.string.monitor_filter_group_by_host), state.filter.groupByHost, onToggleGroupByHost)
                     FilterPill(stringResource(R.string.monitor_filter_reset), false, onResetFilters)
                 }
             }
@@ -356,6 +362,53 @@ fun MonitorScreen(
                         if (filtersActive) {
                             Spacer(modifier = Modifier.height(12.dp))
                             FilterPill(stringResource(R.string.monitor_filter_clear), true, onResetFilters)
+                        }
+                    }
+                }
+            }
+        } else if (state.filter.groupByHost) {
+            // Problems are sorted worst-first, so each group's first entry is its worst one.
+            val groups = state.filteredProblems.groupBy { it.masterId + "|" + it.hostName }
+            groups.forEach { (groupKey, list) ->
+                if (list.size == 1) {
+                    val problem = list.first()
+                    item(key = problem.key) {
+                        ProblemCard(
+                            problem = problem,
+                            isMuted = problem.key in state.mutedKeys,
+                            onQuickMute = {
+                                if (problem.key in state.mutedKeys) onUnmuteProblem(problem.key)
+                                else onMuteProblem(problem.key, 4)
+                            },
+                            onClick = { selectedProblem = problem }
+                        )
+                    }
+                } else {
+                    val expanded = expandedHosts[groupKey] == true
+                    item(key = "host:$groupKey") {
+                        HostGroupHeader(
+                            hostName = list.first().hostName,
+                            masterHost = list.first().masterHost,
+                            problems = list,
+                            expanded = expanded,
+                            onToggle = { expandedHosts[groupKey] = !expanded }
+                        )
+                    }
+                    if (expanded) {
+                        list.forEach { problem ->
+                            item(key = problem.key) {
+                                Box(Modifier.padding(start = 14.dp)) {
+                                    ProblemCard(
+                                        problem = problem,
+                                        isMuted = problem.key in state.mutedKeys,
+                                        onQuickMute = {
+                                            if (problem.key in state.mutedKeys) onUnmuteProblem(problem.key)
+                                            else onMuteProblem(problem.key, 4)
+                                        },
+                                        onClick = { selectedProblem = problem }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -987,6 +1040,43 @@ private fun ProblemCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HostGroupHeader(
+    hostName: String,
+    masterHost: String,
+    problems: List<IcingaProblem>,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val worst = problems.first()
+    val c = severityColor(worst.severity)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0x0FFFFFFF))
+            .tactileClickable(pressedScale = 0.985f) { onToggle() }
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(c))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(hostName, color = CinematicColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                pluralStringResource(R.plurals.monitor_host_group_count, problems.size, problems.size) + " · " + masterHost.substringBefore('.'),
+                color = CinematicColors.TextMuted, fontSize = 11.5.sp
+            )
+        }
+        SeverityBadge(worst.severity, worst.stateLabel)
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            contentDescription = null, tint = CinematicColors.TextMuted
+        )
     }
 }
 

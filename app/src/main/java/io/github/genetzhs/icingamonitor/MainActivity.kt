@@ -306,6 +306,7 @@ private fun PulseRoot(
                             onCycleAckFilter = vm::cycleAckFilter,
                             onToggleHardOnly = vm::toggleHardOnly,
                             onToggleHideMuted = vm::toggleHideMuted,
+                            onToggleGroupByHost = vm::toggleGroupByHost,
                             onResetFilters = vm::resetFilters,
                             onMuteProblem = vm::muteProblem,
                             onUnmuteProblem = vm::unmuteProblem,

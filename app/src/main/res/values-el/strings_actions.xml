@@ -21,4 +21,9 @@
     <string name="downtime_services_subtitle">Downtime και σε κάθε service αυτού του host</string>
     <string name="downtime_confirm">Downtime %1$s</string>
     <string name="monitor_action_downtime">Downtime</string>
+    <string name="monitor_filter_group_by_host">Ανά host</string>
+    <plurals name="monitor_host_group_count">
+        <item quantity="one">%1$d πρόβλημα</item>
+        <item quantity="other">%1$d προβλήματα</item>
+    </plurals>
 </resources>

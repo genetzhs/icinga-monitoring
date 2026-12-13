@@ -21,4 +21,9 @@
     <string name="downtime_services_subtitle">Also put every service of this host in downtime</string>
     <string name="downtime_confirm">Downtime %1$s</string>
     <string name="monitor_action_downtime">Downtime</string>
+    <string name="monitor_filter_group_by_host">By host</string>
+    <plurals name="monitor_host_group_count">
+        <item quantity="one">%1$d problem</item>
+        <item quantity="other">%1$d problems</item>
+    </plurals>
 </resources>

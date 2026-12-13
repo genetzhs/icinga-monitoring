@@ -36,7 +36,9 @@ data class FilterState(
     val searchQuery: String = "",
     val ackFilter: AckFilterMode = AckFilterMode.UNHANDLED,
     val hardOnly: Boolean = true,
-    val hideMuted: Boolean = true
+    val hideMuted: Boolean = true,
+    /** Collapse several problems of the same host into one expandable group. */
+    val groupByHost: Boolean = false
 )
 
 data class MonitorUiState(
@@ -79,7 +81,8 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             ?.let { s -> runCatching { AckFilterMode.valueOf(s) }.getOrNull() }
             ?: AckFilterMode.UNHANDLED,
         hardOnly = uiPrefs.getBoolean("hardOnly", true),
-        hideMuted = uiPrefs.getBoolean("hideMuted", true)
+        hideMuted = uiPrefs.getBoolean("hideMuted", true),
+        groupByHost = uiPrefs.getBoolean("groupByHost", false)
     )
 
     private fun saveFilter(f: FilterState) {
@@ -89,6 +92,7 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
             .putString("ack", f.ackFilter.name)
             .putBoolean("hardOnly", f.hardOnly)
             .putBoolean("hideMuted", f.hideMuted)
+            .putBoolean("groupByHost", f.groupByHost)
             .apply()
     }
 
@@ -339,6 +343,10 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
 
     fun toggleHardOnly() {
         filterFlow.value = filterFlow.value.copy(hardOnly = !filterFlow.value.hardOnly)
+    }
+
+    fun toggleGroupByHost() {
+        filterFlow.value = filterFlow.value.copy(groupByHost = !filterFlow.value.groupByHost)
     }
 
     fun toggleHideMuted() {
