@@ -26,4 +26,15 @@
         <item quantity="one">%1$d πρόβλημα</item>
         <item quantity="other">%1$d προβλήματα</item>
     </plurals>
+    <string name="tile_polling">Έλεγχος…</string>
+    <string name="tile_tap_to_check">Πάτα για έλεγχο</string>
+    <string name="tile_all_clear">Όλα OK</string>
+    <plurals name="tile_critical">
+        <item quantity="one">%1$d critical</item>
+        <item quantity="other">%1$d critical</item>
+    </plurals>
+    <plurals name="tile_masters_offline">
+        <item quantity="one">%1$d master εκτός</item>
+        <item quantity="other">%1$d masters εκτός</item>
+    </plurals>
 </resources>
