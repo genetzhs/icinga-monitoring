@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unit_hours_short">h</string>
+    <string name="unit_minutes_short">m</string>
+    <string name="unit_days_short">d</string>
+    <string name="action_comment">Comment</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="ack_dialog_title">Acknowledge</string>
+    <string name="ack_comment_hint">e.g. Looking into it</string>
+    <string name="ack_sticky_title">Sticky</string>
+    <string name="ack_sticky_subtitle">Keep the ACK if the state changes (e.g. WARNING → CRITICAL)</string>
+    <string name="ack_notify_title">Notify contacts</string>
+    <string name="ack_notify_subtitle">Icinga sends its own notification about the ACK</string>
+    <string name="ack_expire_title">Expires</string>
+    <string name="ack_expire_never">Never</string>
+    <string name="downtime_dialog_title">Schedule downtime</string>
+    <string name="downtime_duration_title">Duration (starts now)</string>
+    <string name="downtime_custom_hours">Or custom hours</string>
+    <string name="downtime_comment_hint">e.g. Maintenance</string>
+    <string name="downtime_services_title">Include all services</string>
+    <string name="downtime_services_subtitle">Also put every service of this host in downtime</string>
+    <string name="downtime_confirm">Downtime %1$s</string>
+    <string name="monitor_action_downtime">Downtime</string>
+</resources>

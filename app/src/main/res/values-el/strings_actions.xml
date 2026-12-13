@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unit_hours_short">ω</string>
+    <string name="unit_minutes_short">λ</string>
+    <string name="unit_days_short">μ</string>
+    <string name="action_comment">Σχόλιο</string>
+    <string name="action_cancel">Άκυρο</string>
+    <string name="ack_dialog_title">Acknowledge</string>
+    <string name="ack_comment_hint">π.χ. Το κοιτάω</string>
+    <string name="ack_sticky_title">Sticky</string>
+    <string name="ack_sticky_subtitle">Το ACK μένει αν αλλάξει η κατάσταση (π.χ. WARNING → CRITICAL)</string>
+    <string name="ack_notify_title">Ειδοποίηση contacts</string>
+    <string name="ack_notify_subtitle">Το Icinga στέλνει δική του ειδοποίηση για το ACK</string>
+    <string name="ack_expire_title">Λήξη</string>
+    <string name="ack_expire_never">Ποτέ</string>
+    <string name="downtime_dialog_title">Προγραμματισμός downtime</string>
+    <string name="downtime_duration_title">Διάρκεια (ξεκινά τώρα)</string>
+    <string name="downtime_custom_hours">Ή ώρες κατά επιλογή</string>
+    <string name="downtime_comment_hint">π.χ. Συντήρηση</string>
+    <string name="downtime_services_title">Μαζί με όλα τα services</string>
+    <string name="downtime_services_subtitle">Downtime και σε κάθε service αυτού του host</string>
+    <string name="downtime_confirm">Downtime %1$s</string>
+    <string name="monitor_action_downtime">Downtime</string>
+</resources>

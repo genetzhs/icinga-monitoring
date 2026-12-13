@@ -95,6 +95,25 @@ data class IcingaProblem(
     val attemptLabel: String get() = "$stateTypeLabel $attempt/$maxAttempts"
 }
 
+/** Options for an Icinga acknowledgement (POST /v1/actions/acknowledge-problem). */
+data class AckOptions(
+    val comment: String = "",
+    /** Keep the ACK across state changes between non-OK states. */
+    val sticky: Boolean = false,
+    /** Let Icinga send its own notification about the ACK. */
+    val notify: Boolean = false,
+    /** Remove the ACK automatically after this many minutes; null = never. */
+    val expireMinutes: Int? = null
+)
+
+/** Options for a fixed downtime starting now (POST /v1/actions/schedule-downtime). */
+data class DowntimeOptions(
+    val durationMinutes: Int = 60,
+    val comment: String = "",
+    /** Host problems only: also put all of the host's services in downtime. */
+    val includeServices: Boolean = true
+)
+
 data class MasterStatus(
     val masterId: String,
     val masterHost: String,

@@ -196,20 +196,26 @@ class MonitorRepository(
         snap
     } }
 
-    suspend fun acknowledgeProblem(problem: IcingaProblem): Result<Unit> {
+    suspend fun acknowledgeProblem(
+        problem: IcingaProblem,
+        options: io.github.genetzhs.icingamonitor.domain.AckOptions = io.github.genetzhs.icingamonitor.domain.AckOptions()
+    ): Result<Unit> {
         val master = settingsStore.masters.value.firstOrNull { it.id == problem.masterId }
             ?: return Result.failure(IllegalStateException("Master not found"))
         val creds = settingsStore.getCredentials(master.id)
-        val res = apiClient.acknowledgeProblem(master, creds, problem)
+        val res = apiClient.acknowledgeProblem(master, creds, problem, options)
         if (res.isSuccess) pollAll()
         return res
     }
 
-    suspend fun scheduleDowntime(problem: IcingaProblem, minutes: Int): Result<Unit> {
+    suspend fun scheduleDowntime(
+        problem: IcingaProblem,
+        options: io.github.genetzhs.icingamonitor.domain.DowntimeOptions
+    ): Result<Unit> {
         val master = settingsStore.masters.value.firstOrNull { it.id == problem.masterId }
             ?: return Result.failure(IllegalStateException("Master not found"))
         val creds = settingsStore.getCredentials(master.id)
-        val res = apiClient.scheduleDowntime(master, creds, problem, minutes)
+        val res = apiClient.scheduleDowntime(master, creds, problem, options)
         if (res.isSuccess) pollAll()
         return res
     }

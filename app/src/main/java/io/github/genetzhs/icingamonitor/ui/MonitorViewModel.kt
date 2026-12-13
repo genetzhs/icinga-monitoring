@@ -291,9 +291,9 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         _actionMessage.value = msg
     }
 
-    fun ackProblem(problem: IcingaProblem) {
+    fun ackProblem(problem: IcingaProblem, options: io.github.genetzhs.icingamonitor.domain.AckOptions) {
         viewModelScope.launch {
-            val res = repo.acknowledgeProblem(problem)
+            val res = repo.acknowledgeProblem(problem, options)
             _actionMessage.value = res.fold(
                 onSuccess = { str(R.string.vm_ack_ok, problem.hostName) },
                 onFailure = { str(R.string.vm_ack_failed, (it.message ?: it.javaClass.simpleName)) }
@@ -301,11 +301,11 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun downtimeProblem(problem: IcingaProblem, minutes: Int = 60) {
+    fun downtimeProblem(problem: IcingaProblem, options: io.github.genetzhs.icingamonitor.domain.DowntimeOptions) {
         viewModelScope.launch {
-            val res = repo.scheduleDowntime(problem, minutes)
+            val res = repo.scheduleDowntime(problem, options)
             _actionMessage.value = res.fold(
-                onSuccess = { str(R.string.vm_downtime_ok, minutes, problem.hostName) },
+                onSuccess = { str(R.string.vm_downtime_ok, options.durationMinutes, problem.hostName) },
                 onFailure = { str(R.string.vm_downtime_failed, (it.message ?: it.javaClass.simpleName)) }
             )
         }

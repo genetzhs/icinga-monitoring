@@ -1,5 +1,7 @@
 package io.github.genetzhs.icingamonitor.data
 
+import io.github.genetzhs.icingamonitor.domain.AckOptions
+import io.github.genetzhs.icingamonitor.domain.DowntimeOptions
 import io.github.genetzhs.icingamonitor.domain.IcingaProblem
 import io.github.genetzhs.icingamonitor.domain.MasterConfig
 import io.github.genetzhs.icingamonitor.domain.MasterCredentials
@@ -151,7 +153,7 @@ class IcingaApiClient {
         master: MasterConfig,
         creds: MasterCredentials,
         problem: IcingaProblem,
-        comment: String = "Acknowledged from Icinga Pulse"
+        options: AckOptions = AckOptions()
     ): Result<Unit> = executeAction(
         master = master,
         creds = creds,
@@ -161,8 +163,10 @@ class IcingaApiClient {
             put("type", if (problem.isHostProblem) "Host" else "Service")
             put("filter", buildObjectFilter(problem))
             put("author", creds.username.ifBlank { "nagstamon-mobile" })
-            put("comment", comment)
-            put("notify", false)
+            put("comment", options.comment.ifBlank { "Acknowledged from Icinga Pulse" })
+            put("sticky", options.sticky)
+            put("notify", options.notify)
+            options.expireMinutes?.let { put("expiry", System.currentTimeMillis() / 1000L + it * 60L) }
         }
     )
 
@@ -170,8 +174,7 @@ class IcingaApiClient {
         master: MasterConfig,
         creds: MasterCredentials,
         problem: IcingaProblem,
-        durationMinutes: Int = 60,
-        comment: String = "Scheduled downtime from Icinga Pulse"
+        options: DowntimeOptions = DowntimeOptions()
     ): Result<Unit> {
         val now = System.currentTimeMillis() / 1000L
         return executeAction(
@@ -183,10 +186,11 @@ class IcingaApiClient {
                 put("type", if (problem.isHostProblem) "Host" else "Service")
                 put("filter", buildObjectFilter(problem))
                 put("start_time", now)
-                put("end_time", now + durationMinutes * 60L)
+                put("end_time", now + options.durationMinutes * 60L)
                 put("author", creds.username.ifBlank { "nagstamon-mobile" })
-                put("comment", comment)
+                put("comment", options.comment.ifBlank { "Scheduled downtime from Icinga Pulse" })
                 put("fixed", true)
+                if (problem.isHostProblem && options.includeServices) put("all_services", true)
             }
         )
     }

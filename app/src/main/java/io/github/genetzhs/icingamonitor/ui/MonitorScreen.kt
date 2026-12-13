@@ -101,14 +101,22 @@ fun MonitorScreen(
     onResetFilters: () -> Unit,
     onMuteProblem: (String, Int) -> Unit,
     onUnmuteProblem: (String) -> Unit,
-    onAckProblem: (IcingaProblem) -> Unit,
-    onDowntimeProblem: (IcingaProblem, Int) -> Unit,
+    onAckProblem: (IcingaProblem, io.github.genetzhs.icingamonitor.domain.AckOptions) -> Unit,
+    onDowntimeProblem: (IcingaProblem, io.github.genetzhs.icingamonitor.domain.DowntimeOptions) -> Unit,
     onRecheckProblem: (IcingaProblem) -> Unit,
     onGoToSettings: () -> Unit,
     requestedProblem: IcingaProblem? = null,
     onRequestedProblemShown: () -> Unit = {}
 ) {
     var selectedProblem by remember { mutableStateOf<IcingaProblem?>(null) }
+    var ackTarget by remember { mutableStateOf<IcingaProblem?>(null) }
+    var downtimeTarget by remember { mutableStateOf<IcingaProblem?>(null) }
+    ackTarget?.let { t ->
+        AckDialog(t, onDismiss = { ackTarget = null }) { opts -> onAckProblem(t, opts); ackTarget = null }
+    }
+    downtimeTarget?.let { t ->
+        DowntimeDialog(t, onDismiss = { downtimeTarget = null }) { opts -> onDowntimeProblem(t, opts); downtimeTarget = null }
+    }
     LaunchedEffect(requestedProblem) {
         if (requestedProblem != null) {
             selectedProblem = requestedProblem
@@ -445,7 +453,7 @@ fun MonitorScreen(
                 ) {
                     Button(
                         onClick = {
-                            onAckProblem(p)
+                            ackTarget = p
                             selectedProblem = null
                         },
                         modifier = Modifier.weight(1f),
@@ -456,14 +464,14 @@ fun MonitorScreen(
                     }
                     Button(
                         onClick = {
-                            onDowntimeProblem(p, 60)
+                            downtimeTarget = p
                             selectedProblem = null
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0x2EFFB547))
                     ) {
-                        Text(stringResource(R.string.monitor_action_downtime_1h), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Warn)
+                        Text(stringResource(R.string.monitor_action_downtime), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CinematicColors.Warn)
                     }
                     Button(
                         onClick = {
